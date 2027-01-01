@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { api } from '../api';
 import { useLoad, useTitle } from '../hooks';
-import { Field, Icon, Name, useAction, useFeedback } from '../ui';
+import { DateField, Field, Icon, Name, useAction, useFeedback } from '../ui';
 
 /** 過去のチームから選ぶ、または新しい名前を入力して、追加するチームを決める */
 export function TeamPicker({ value, onChange, exclude = [] }: {
@@ -76,9 +76,7 @@ export function AdminNew() {
         <Field label="大会名">
           {(p) => <input {...p} type="text" required maxLength={50} autoComplete="off" placeholder="例：20XX年度第N回本社部フットサルリーグ" value={name} onChange={(e) => setName(e.target.value)} />}
         </Field>
-        <Field label="開催日（任意）" hint="空欄でも作成できます。あとから「管理」で設定できます。">
-          {(p) => <input {...p} type="date" value={heldOn} onChange={(e) => setHeldOn(e.target.value)} />}
-        </Field>
+        <DateField label="開催日（任意）" hint="空欄でも作成できます。あとから「管理」で設定できます。" value={heldOn} onChange={setHeldOn} />
       </form>
       <section className="stack card" aria-labelledby="teams">
         <div className="section-head">

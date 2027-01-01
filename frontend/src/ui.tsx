@@ -127,6 +127,22 @@ export function Field({ label, hint, children }: {
   );
 }
 
+/** 任意の日付。iOSの日付選択では空に戻せないことがあるため、クリアボタンを付ける */
+export function DateField({ label, hint, value, onChange }: {
+  label: string; hint?: string; value: string; onChange: (value: string) => void;
+}) {
+  return (
+    <Field label={label} {...(hint && { hint })}>
+      {(p) => (
+        <div className="date-row">
+          <input {...p} type="date" value={value} onChange={(e) => onChange(e.target.value)} />
+          <button type="button" className="btn" aria-label="日付をクリア" disabled={!value} onClick={() => onChange('')}>クリア</button>
+        </div>
+      )}
+    </Field>
+  );
+}
+
 // ---- ダイアログ ----
 
 /** 表示したいときだけ描画する。Esc・戻る操作・閉じるボタンで onClose が呼ばれる */
