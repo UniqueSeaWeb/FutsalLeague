@@ -225,13 +225,19 @@ admin.put('/tournaments/:id/schedule', async (c) => {
 
   const db = c.env.DB;
   await assertEntries(db, tid, matches);
-  const { results: kept } = await db.prepare(
-    `SELECT id FROM matches m WHERE tournament_id = ?
-     AND (finished = 1 OR start_min < ? OR EXISTS (SELECT 1 FROM goals g WHERE g.match_id = m.id))`,
-  ).bind(tid, keepBefore ?? 0).all<{ id: string }>();
+  const { results: current } = await db.prepare(
+    `SELECT id, start_min AS startMin, start_min + duration_min AS endMin,
+            (finished = 1 OR EXISTS (SELECT 1 FROM goals g WHERE g.match_id = m.id)) AS recorded
+     FROM matches m WHERE tournament_id = ?`,
+  ).bind(tid).all<{ id: string; startMin: number; endMin: number; recorded: number }>();
+  const kept = current.filter((m) => m.recorded || m.startMin < (keepBefore ?? 0));
   if (kept.length !== keptIds.length || !kept.every((k) => keptIds.includes(k.id))) {
     throw fail(409, '対戦表を作っている間に試合が進みました。最新の状態で作り直してください。');
   }
+  // 終わった試合（得点の入った試合を含む）と重なる時間には組ませない
+  if (current.length > 0 && current.every((m) => m.recorded)) throw fail(409, 'すべての試合が終わっているため、組み直せません。');
+  const recordedEnd = Math.max(0, ...current.filter((m) => m.recorded).map((m) => m.endMin));
+  if (matches.some((m) => m.startMin < recordedEnd)) throw fail(409, '終わった試合と重なる時間には組めません。最新の状態で作り直してください。');
 
   const [updated] = await db.batch([
     db.prepare(

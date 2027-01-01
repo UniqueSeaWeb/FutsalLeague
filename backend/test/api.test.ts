@@ -209,8 +209,14 @@ describe('大会の進行', () => {
 
     const next = { ...(await makeSchedule(id)), matches: [] };
     expect((await adm('PUT', `/admin/tournaments/${id}/schedule`, next)).status).toBe(409); // 確定した試合を把握していない
+    // 終わった試合と重なる時間には組めない
+    const at = (startMin: number) => [{ court: 1, startMin, durationMin: 5, homeEntryId: m.homeEntryId, awayEntryId: m.awayEntryId }];
+    expect((await adm('PUT', `/admin/tournaments/${id}/schedule`, { ...next, matches: at(m.startMin), keptMatchIds: [m.id] })).status).toBe(409);
+    expect((await adm('PUT', `/admin/tournaments/${id}/schedule`, { ...next, matches: at(m.startMin + m.durationMin), keptMatchIds: [m.id] })).status).toBe(200);
     expect((await adm('PUT', `/admin/tournaments/${id}/schedule`, { ...next, keptMatchIds: [m.id] })).status).toBe(200);
     d = await detail(id);
+    // 終わった試合しかなければ、組み直せない
+    expect((await adm('PUT', `/admin/tournaments/${id}/schedule`, { ...next, matches: at(700), keptMatchIds: [m.id] })).status).toBe(409);
     expect(d.matches.map((x) => x.id)).toEqual([m.id]);
     // 記録のある試合は時間だけ直せる
     const { id: _id, finished: _f, ...input } = m;

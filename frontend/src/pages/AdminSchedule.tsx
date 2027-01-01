@@ -29,6 +29,9 @@ export function AdminSchedule({ onEdit, onClose }: { onEdit: () => void; onClose
 
   const recorded = (m: Match) => m.finished || goals.some((g) => g.matchId === m.id);
   const hasRecords = matches.some(recorded);
+  const remaining = matches.filter((m) => !recorded(m)).length;
+  // 終わった試合しかないときは、組み直す対象がない
+  const canRebuild = matches.length === 0 || remaining > 0;
   const active = entries.filter((e) => !e.withdrawn);
 
   const [open, setOpen] = useState(matches.length === 0);
@@ -54,14 +57,14 @@ export function AdminSchedule({ onEdit, onClose }: { onEdit: () => void; onClose
     if (from === null || to === null) return;
     const keepBefore = resume ? from : null;
     const kept = matches.filter((m) => recorded(m) || (keepBefore !== null && m.startMin < keepBefore));
-    // 残す試合が指定時刻にかかっていたら、その終了後から組む
-    const begin = Math.max(from, ...(keepBefore === null ? [] : kept.filter((m) => m.startMin < from).map((m) => m.startMin + m.durationMin)));
+    // 終わった試合など、残す試合とは重ねず、その終了後から組む
+    const begin = Math.max(from, ...kept.map((m) => m.startMin + m.durationMin));
     const result = createPlan({
       entryIds: active.map((e) => e.id), history: kept, startMin: begin, endMin: to, courts: Number(courts),
       matchMinutes: optional(matchMin), intervalMinutes: optional(interval), gamesPerTeam: optional(games), seed,
     });
-    if (!result.ok) { setDraft(null); setError(result.reason); return; }
-    setError(begin > from ? `前の試合が${formatTime(begin)}まであるため、${formatTime(begin)}から組みました。` : '');
+    if (!result.ok) { setDraft(null); setError(begin > from ? `残す試合が${formatTime(begin)}まであります。${result.reason}` : result.reason); return; }
+    setError(begin > from ? `残す試合が${formatTime(begin)}まであるため、${formatTime(begin)}から組みました。` : '');
     setDraft({ plan: result.plan, kept, keepBefore, seed });
   };
 
@@ -93,6 +96,23 @@ export function AdminSchedule({ onEdit, onClose }: { onEdit: () => void; onClose
     if (ok) { setDraft(null); setOpen(false); window.scrollTo(0, 0); }
   };
 
+  const removeRemaining = async () => {
+    const ok = await confirm({
+      title: '残りの試合を削除しますか',
+      body: <p>まだ始まっていない{remaining}試合を対戦表から削除します。得点の記録がある{matches.length - remaining}試合はそのまま残ります。</p>,
+      action: `${remaining}試合を削除する`, danger: true,
+    });
+    if (!ok) return;
+    const { startMin, endMin, matchMinutes, intervalMinutes } = tournament;
+    const body: ScheduleInput = {
+      startMin, endMin, courts: tournament.courts, matchMinutes, intervalMinutes,
+      matches: [], keepBefore: null, keptMatchIds: matches.filter(recorded).map((m) => m.id),
+    };
+    await run(async () => {
+      try { await api('PUT', `/admin/tournaments/${tournament.id}/schedule`, body); } finally { await refresh(); }
+    }, '残りの試合を削除しました');
+  };
+
   if (active.length < 2) {
     return (
       <>
@@ -110,14 +130,16 @@ export function AdminSchedule({ onEdit, onClose }: { onEdit: () => void; onClose
         {matches.length > 0 && <button type="button" className="btn" onClick={onClose}><Icon name="check" />編集を終える</button>}
       </div>
 
-      {!open && (
+      {!canRebuild && <Notice><p>すべての試合に得点か結果の記録があるため、自動では組み直せません。試合を増やすときは「試合を追加する」を使ってください。</p></Notice>}
+      {!(open && canRebuild) && (
         <div className="button-row">
-          <button type="button" className="btn btn-primary" onClick={() => setOpen(true)}><Icon name="shuffle" />自動で組み直す</button>
+          {canRebuild && <button type="button" className="btn btn-primary" onClick={() => setOpen(true)}><Icon name="shuffle" />自動で組み直す</button>}
           <button type="button" className="btn" onClick={() => setEditing('new')}><Icon name="plus" />試合を追加する</button>
+          {hasRecords && remaining > 0 && <button type="button" className="btn btn-danger" disabled={pending} onClick={removeRemaining}><Icon name="trash" />残りの試合を削除する</button>}
         </div>
       )}
 
-      {open && (
+      {open && canRebuild && (
         <section className="card stack" aria-labelledby="auto">
           <h2 id="auto">自動で組む</h2>
           <form className="stack" onSubmit={(e) => { e.preventDefault(); generate(1); }} onChange={() => setDraft(null)}>
@@ -128,7 +150,7 @@ export function AdminSchedule({ onEdit, onClose }: { onEdit: () => void; onClose
                 <label><input type="radio" name="range" checked={!resume} onChange={() => setResume(false)} /><span>最初から作り直す<span className="muted">すべての試合を作り直します</span></span></label>
               </fieldset>
             )}
-            {hasRecords && <p>指定した時刻より前の試合と、得点の記録がある試合は残し、それ以降を組み直します。</p>}
+            {hasRecords && <p>得点や結果の記録がある試合と、指定した時刻より前の試合は残します。新しい試合は、残す試合が終わったあとに組みます。</p>}
             <div className="form-grid form-grid-3">
               {resume
                 ? <Field label="組み直しの開始">{(p) => <input {...p} type="time" required value={restart} onChange={(e) => setRestart(e.target.value)} />}</Field>
