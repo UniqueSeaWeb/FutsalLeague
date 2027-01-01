@@ -1,0 +1,27 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "futsal-league-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-17",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "observability": {
+    "enabled": true,
+    "logs": { "enabled": true, "head_sampling_rate": 1 },
+    "traces": { "enabled": true, "head_sampling_rate": 0.1 }
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "futsal-league",
+      // デプロイ時に scripts/prepare-d1.mjs が実際のIDへ置き換える
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "vars": {
+    // APIの呼び出しを許可するサイト（カンマ区切り）
+    "ALLOWED_ORIGINS": "https://uniqueseaweb.github.io,http://localhost:5173"
+  },
+  "secrets": { "required": ["ADMIN_PASSWORD"] }
+}

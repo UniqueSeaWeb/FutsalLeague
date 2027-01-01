@@ -1,0 +1,2 @@
+# このファイルを .dev.vars にコピーして使う（ローカル開発専用）
+ADMIN_PASSWORD=local-password
