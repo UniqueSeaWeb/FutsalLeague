@@ -21,7 +21,7 @@ export function MyTeamCard() {
           <h2 id="my-team">マイチームを登録しましょう</h2>
           <p>次の試合と順位がここに出て、対戦表や順位表で目立つようになります。</p>
         </div>
-        <button type="button" className="btn btn-dark" onClick={() => setChoosing(true)}>マイチームを登録する</button>
+        <button type="button" className="btn btn-primary" onClick={() => setChoosing(true)}>マイチームを登録する</button>
         {dialog}
       </section>
     );

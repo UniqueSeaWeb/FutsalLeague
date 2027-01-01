@@ -135,11 +135,12 @@ export function TeamPage() {
     <>
       {back}
       <div>
+        {isMine && <MyTag />}
         <h1>{entry.name}{entry.withdrawn && '（棄権）'}</h1>
         <p className="muted">メンバー<span className="num">{members.length}</span>人</p>
       </div>
       <button
-        type="button" className={`btn btn-wide${isMine ? ' btn-mine' : ''}`}
+        type="button" className={`btn btn-wide${isMine ? ' btn-plain' : ''}`}
         onClick={() => { setMine(isMine ? '' : entry.id); toast(isMine ? 'マイチームの登録を解除しました' : 'マイチームに登録しました', isMine ? 'info' : 'success'); }}
       >
         {isMine ? 'マイチームの登録を解除する' : 'マイチームに登録する'}

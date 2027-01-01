@@ -40,10 +40,10 @@ export function Home() {
               <p className="hero-meta"><StatusTag status={t.status} />{formatDate(t.heldOn)}<span>{t.entryCount}チーム</span></p>
               <h2 id={`t-${t.id}`}><Phrased text={t.name} /></h2>
               <div className="hero-links">
-                <Link className="btn btn-dark" to={`/t/${t.id}`}>対戦表を見る</Link>
+                <Link className="btn btn-primary" to={`/t/${t.id}`}>対戦表を見る</Link>
                 {t.status === 'active'
-                  ? <Link className="btn btn-plain" to={`/t/${t.id}/ranking`}>順位を見る</Link>
-                  : <Link className="btn btn-plain" to={`/t/${t.id}/teams`}>メンバーを登録する</Link>}
+                  ? <Link className="btn btn-ghost" to={`/t/${t.id}/ranking`}>順位を見る</Link>
+                  : <Link className="btn btn-ghost" to={`/t/${t.id}/teams`}>メンバーを登録する</Link>}
               </div>
             </div>
             <Floor stadium={i === 0} />
