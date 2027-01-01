@@ -90,7 +90,7 @@ it('CORSは許可したサイトだけに応答する', async () => {
 });
 
 describe('大会の進行', () => {
-  it('メンバー登録→得点→確定→終了まで進み、終了後は参加者が変更できない', async () => {
+  it('メンバー登録→得点→終了まで進み、終了後は参加者が変更できない', async () => {
     const id = await setup();
     expect((await adm('PUT', `/admin/tournaments/${id}/schedule`, await makeSchedule(id))).status).toBe(200);
     let d = await detail(id);
@@ -110,9 +110,8 @@ describe('大会の進行', () => {
     d = await detail(id);
     expect(d.goals).toHaveLength(2);
 
-    expect((await call('PUT', `/matches/${match.id}/finished`, { finished: true })).status).toBe(200);
-    expect((await call('POST', `/matches/${match.id}/goals`, { ...goal, id: 'g4' })).status).toBe(409);
-    expect((await call('DELETE', `/goals/${goal.id}`)).status).toBe(409);
+    // 得点が入った試合は、そのまま結果として扱う
+    expect(d.matches.filter((m) => m.finished).map((m) => m.id)).toEqual([match.id]);
 
     await adm('PATCH', `/admin/tournaments/${id}`, { status: 'finished' });
     const other = d.matches[1]!;
@@ -127,8 +126,31 @@ describe('大会の進行', () => {
     const list = (await call<TournamentSummary[]>('GET', '/tournaments')).body;
     expect(list.find((t) => t.id === id)).toMatchObject({ champion: home, entryCount: 4 });
     // 管理者は終了後も訂正できる
-    expect((await adm('PUT', `/matches/${match.id}/finished`, { finished: false })).status).toBe(200);
+    for (const g of d.goals) expect((await adm('DELETE', `/goals/${g.id}`)).status).toBe(200);
     expect((await call<TournamentSummary[]>('GET', '/tournaments')).body.find((t) => t.id === id)?.champion).toBeNull();
+  });
+
+  it('0-0の引き分けは記録したときだけ結果になり、得点を足しても取り消しても食い違わない', async () => {
+    const id = await setup();
+    await adm('PUT', `/admin/tournaments/${id}/schedule`, await makeSchedule(id));
+    const m = (await detail(id)).matches[0]!;
+    const played = async () => (await detail(id)).matches[0]!.finished;
+    const draw = async (finished: boolean) => (await call('PUT', `/matches/${m.id}/finished`, { finished })).status;
+    const goal = { id: `d1-${id}`, entryId: m.homeEntryId, memberId: null, ownGoal: false };
+
+    expect(await played()).toBe(false);
+    expect(await draw(true)).toBe(200);
+    expect(await played()).toBe(true);
+    expect(await draw(false)).toBe(200);
+    expect(await played()).toBe(false);
+
+    expect(await draw(true)).toBe(200);
+    expect((await call('POST', `/matches/${m.id}/goals`, goal)).status).toBe(201);
+    expect(await draw(true)).toBe(409);
+    expect(await played()).toBe(true);
+    expect((await call('DELETE', `/goals/${goal.id}`)).status).toBe(200);
+    expect((await call('DELETE', `/goals/${goal.id}`)).status).toBe(200); // 再送
+    expect(await played()).toBe(false); // 得点がなくなれば結果なしに戻る
   });
 
   it('準備中はメンバー登録だけできる', async () => {
@@ -159,7 +181,7 @@ describe('大会の進行', () => {
     expect(d.matches.filter((x) => [x.homeEntryId, x.awayEntryId].includes(m.homeEntryId)).map((x) => x.id)).toEqual([m.id]);
 
     const next = { ...(await makeSchedule(id)), matches: [] };
-    expect((await adm('PUT', `/admin/tournaments/${id}/schedule`, next)).status).toBe(409); // 確定した試合を把握していない
+    expect((await adm('PUT', `/admin/tournaments/${id}/schedule`, next)).status).toBe(409); // 結果のある試合を把握していない
     expect((await adm('PUT', `/admin/tournaments/${id}/schedule`, { ...next, keptMatchIds: [m.id] })).status).toBe(200);
     d = await detail(id);
     expect(d.matches.map((x) => x.id)).toEqual([m.id]);

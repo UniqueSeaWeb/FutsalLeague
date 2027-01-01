@@ -40,6 +40,7 @@ export interface Match {
   durationMin: number;
   homeEntryId: string;
   awayEntryId: string;
+  /** 結果が入っている（得点がある、または0-0の引き分けとして記録した） */
   finished: boolean;
 }
 

@@ -124,7 +124,7 @@ const entryTournament = async (db: D1Database, entryId: string) => {
   return row.tid;
 };
 
-/** 指定チームの、まだ得点も確定もない試合を取り除く文 */
+/** 指定チームの、まだ結果が入っていない試合を取り除く文 */
 const removeUnplayed = (db: D1Database, entryId: string) =>
   db.prepare(
     `DELETE FROM matches WHERE ?1 IN (home_entry_id, away_entry_id) AND finished = 0

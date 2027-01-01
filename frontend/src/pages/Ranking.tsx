@@ -21,7 +21,7 @@ export function RankingPage() {
     <>
       <div className="section-head">
         <h1 id="team-ranking">チームランキング</h1>
-        <p className="muted">{final ? '最終結果' : <><span className="num">{finished}</span> / <span className="num">{detail.matches.length}</span> 試合終了時点</>}</p>
+        <p className="muted">{final ? '最終結果' : <><span className="num">{finished}</span> / <span className="num">{detail.matches.length}</span> 試合入力時点</>}</p>
       </div>
       {champions.length > 0 && (
         <p className="winner"><Icon name="trophy" /><span>優勝<strong><Name text={champions.map((r) => r.entry.name).join('、')} lines={2} /></strong></span></p>
@@ -63,7 +63,7 @@ export function RankingPage() {
       </div>
       <p className="muted small scroll-hint">表を横に動かすと、試合数や勝敗も見られます。</p>
       <p className="muted small">
-        ポイントは勝ち点÷試合数です（勝ち3、引き分け1、負け0）。同じ場合は得失点差で決めます。結果が確定した試合だけを集計しています。
+        ポイントは勝ち点÷試合数です（勝ち3、引き分け1、負け0）。同じ場合は得失点差で決めます。得点を入力すると、すぐに反映されます。
       </p>
     </>
   );
@@ -78,7 +78,7 @@ export function ScorersPage() {
     <>
       <h1 id="scorer-ranking">個人得点ランキング</h1>
       {rows.length === 0
-        ? <div className="card empty"><Icon name="ball" /><p>試合結果が確定すると、得点した人がここに表示されます。</p></div>
+        ? <div className="card empty"><Icon name="ball" /><p>得点を入力すると、得点した人がここに表示されます。</p></div>
         : (
           <div className="table-wrap card" role="region" aria-labelledby="scorer-ranking" tabIndex={0}>
             <table className="scorers">
@@ -95,7 +95,7 @@ export function ScorersPage() {
             </table>
           </div>
         )}
-      <p className="muted small">オウンゴールは含みません。結果が確定した試合だけを集計しています。</p>
+      <p className="muted small">オウンゴールは含みません。得点を入力すると、すぐに反映されます。</p>
     </>
   );
 }

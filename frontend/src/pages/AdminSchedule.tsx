@@ -187,7 +187,6 @@ export function AdminSchedule({ onEdit, onClose }: { onEdit: () => void; onClose
                   <span className="row-time"><span className="num">{formatTime(m.startMin)}</span><span className="muted">コート{m.court}</span></span>
                   <span className="row-main">
                     <strong><Name text={nameOf(m.homeEntryId)} /> {recorded(m) ? <span className="num">{score.home}-{score.away}</span> : <span className="versus">対</span>} <Name text={nameOf(m.awayEntryId)} /></strong>
-                    {m.finished && <span className="muted">結果確定</span>}
                     {c && <span className="conflict"><Icon name="alert" />{[c.team && '同じチームの試合', c.court && '同じコートの試合'].filter(Boolean).join('と')}が重なっています</span>}
                   </span>
                   <button type="button" className="btn-icon" aria-label={`${formatTime(m.startMin)} ${nameOf(m.homeEntryId)} 対 ${nameOf(m.awayEntryId)}を編集`} onClick={() => setEditing(m)}><Icon name="pencil" /></button>

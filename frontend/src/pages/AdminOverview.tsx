@@ -33,7 +33,7 @@ export function AdminOverview() {
         <>
           <p>{step.note}</p>
           {status === 'finished' && unfinished > 0 && (
-            <Notice kind="warn"><p>結果が確定していない試合が{unfinished}試合あります。これらは順位に含まれません。</p></Notice>
+            <Notice kind="warn"><p>結果が入っていない試合が{unfinished}試合あり、順位に含まれません。0-0で終わった試合は、試合の画面で「0-0の引き分けで記録する」を押してください。</p></Notice>
           )}
         </>
       ),

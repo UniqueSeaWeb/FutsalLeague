@@ -33,6 +33,7 @@ export async function loadDetail(db: D1Database, id: string): Promise<Tournament
     D1Result<TournamentRow>, D1Result<EntryRow>, D1Result<MemberRow>, D1Result<MatchRow>, D1Result<GoalRow>,
   ];
   const row = t.results[0];
+  const scored = new Set(goals.results.map((g) => g.match_id));
   if (!row) return null;
   return {
     tournament: {
@@ -44,7 +45,9 @@ export async function loadDetail(db: D1Database, id: string): Promise<Tournament
     members: members.results.map((m) => ({ id: m.id, entryId: m.entry_id, name: m.name })),
     matches: matches.results.map((m) => ({
       id: m.id, court: m.court, startMin: m.start_min, durationMin: m.duration_min,
-      homeEntryId: m.home_entry_id, awayEntryId: m.away_entry_id, finished: m.finished === 1,
+      homeEntryId: m.home_entry_id, awayEntryId: m.away_entry_id, 
+      // matches.finished は、得点のない試合を「0-0の引き分け」と記録した印
+      finished: m.finished === 1 || scored.has(m.id),
     })),
     goals: goals.results.map((g) => ({
       id: g.id, matchId: g.match_id, entryId: g.entry_id, memberId: g.member_id, ownGoal: g.own_goal === 1,

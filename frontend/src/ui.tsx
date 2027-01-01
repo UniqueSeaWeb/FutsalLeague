@@ -21,7 +21,6 @@ const ICONS = {
   back: 'M15 5l-7 7 7 7',
   next: 'M9 5l7 7-7 7',
   lock: 'M5 11h14v9H5zM8 11V8a4 4 0 0 1 8 0v3',
-  unlock: 'M5 11h14v9H5zM8 11V8a4 4 0 0 1 7.5-2',
   shuffle: 'M3 7h4l10 10h4M18 14l3 3-3 3M3 17h4l3-3M14 10l3-3h4M18 4l3 3-3 3',
   clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3.5 2',
   alert: 'M12 4l9.5 16h-19zM12 10v4M12 17v.01',

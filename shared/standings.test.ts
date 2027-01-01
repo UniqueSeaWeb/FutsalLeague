@@ -36,8 +36,8 @@ it('同ポイントは得失点差、それも同じなら同順位', () => {
   expect(championOf(detail(game('a', 'b', 2, 0), game('c', 'd', 2, 0)))).toBe('A、C');
 });
 
-it('未確定の試合は集計せず、未消化チームは順位なし', () => {
-  const rows = teamStandings(detail(game('a', 'b', 2, 0), game('c', 'd', 2, 0, false)));
+it('結果が入っていない試合は集計せず、未消化チームは順位なし', () => {
+  const rows = teamStandings(detail(game('a', 'b', 2, 0), game('c', 'd', 0, 0, false)));
   expect(rows.slice(2).every((r) => r.rank === null && r.played === 0)).toBe(true);
 });
 

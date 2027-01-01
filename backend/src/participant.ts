@@ -117,11 +117,9 @@ participant.delete('/members/:id', async (c) => {
 
 const matchOf = (c: AppContext, mid: string) =>
   c.env.DB.prepare(
-    `SELECT t.id AS tournamentId, t.status, m.finished FROM matches m
+    `SELECT t.id AS tournamentId, t.status FROM matches m
      JOIN tournaments t ON t.id = m.tournament_id WHERE m.id = ?`,
-  ).bind(mid).first<{ tournamentId: string; status: TournamentStatus; finished: number }>();
-
-const matchFinished = () => fail(409, 'この試合の結果は確定済みです。直す場合は先に確定を取り消してください。');
+  ).bind(mid).first<{ tournamentId: string; status: TournamentStatus }>();
 
 participant.post('/matches/:id/goals', async (c) => {
   const matchId = c.req.param('id');
@@ -136,16 +134,15 @@ participant.post('/matches/:id/goals', async (c) => {
   if (!match) throw fail(404, '試合が見つかりません。対戦表が組み直された可能性があります。');
   const isAdmin = c.get('isAdmin');
   if (match.status !== 'active' && !isAdmin) throw scoresLocked();
-  if (match.finished) throw matchFinished();
 
   const db = c.env.DB;
-  // 確定や大会終了と同時に届いても食い違わないよう、条件を満たすときだけ登録する。
+  // 大会終了と同時に届いても食い違わないよう、条件を満たすときだけ登録する。
   // IDは画面側で発行するため、通信エラーで再送しても二重に加算されない
   const [inserted] = await db.batch([
     db.prepare(
       `INSERT OR IGNORE INTO goals (id, match_id, entry_id, member_id, own_goal)
        SELECT ?1, m.id, ?3, ?4, ?5 FROM matches m JOIN tournaments t ON t.id = m.tournament_id
-       WHERE m.id = ?2 AND m.finished = 0 AND (t.status = 'active' OR ?6)
+       WHERE m.id = ?2 AND (t.status = 'active' OR ?6)
          AND ?3 IN (m.home_entry_id, m.away_entry_id)
          AND (?4 IS NULL OR EXISTS (SELECT 1 FROM members WHERE id = ?4 AND entry_id = ?3))
          AND (SELECT COUNT(*) FROM goals WHERE match_id = ?2) < ${MAX_GOALS}`,
@@ -167,18 +164,23 @@ participant.delete('/goals/:id', async (c) => {
     .first<{ matchId: string }>();
   const match = goal && (await matchOf(c, goal.matchId));
   if (!match) return c.json({ ok: true });
-  if (match.status !== 'active' && !c.get('isAdmin')) throw scoresLocked();
-  const [deleted] = await db.batch([
-    db.prepare(
-      'DELETE FROM goals WHERE id = ? AND EXISTS (SELECT 1 FROM matches m WHERE m.id = goals.match_id AND m.finished = 0)',
-    ).bind(goalId),
+  const isAdmin = c.get('isAdmin');
+  if (match.status !== 'active' && !isAdmin) throw scoresLocked();
+  // 得点をすべて取り消した試合は「結果なし」に戻すため、「0-0の引き分け」の印も外す
+  const allowed = `EXISTS (SELECT 1 FROM matches m JOIN tournaments t ON t.id = m.tournament_id
+    WHERE m.id = ?2 AND (t.status = 'active' OR ?3))`;
+  const args = [goalId, goal.matchId, isAdmin ? 1 : 0];
+  const [, deleted] = await db.batch([
+    db.prepare(`UPDATE matches SET finished = 0 WHERE id = ?2 AND EXISTS (SELECT 1 FROM goals WHERE id = ?1) AND ${allowed}`).bind(...args),
+    db.prepare(`DELETE FROM goals WHERE id = ?1 AND ${allowed}`).bind(...args),
     bump(db, match.tournamentId),
   ]);
-  if (!deleted?.meta.changes) throw matchFinished();
+  if (!deleted?.meta.changes && await db.prepare('SELECT 1 FROM goals WHERE id = ?').bind(goalId).first()) throw scoresLocked();
   await afterWrite(c, match.tournamentId, match.status);
   return c.json({ ok: true });
 });
 
+/** 得点のない試合を「0-0の引き分け」として記録する、またはその記録を取り消す */
 participant.put('/matches/:id/finished', async (c) => {
   const matchId = c.req.param('id');
   const finished = bool((await readBody(c)).finished, '試合の状態');
@@ -190,11 +192,12 @@ participant.put('/matches/:id/finished', async (c) => {
   const [updated] = await db.batch([
     db.prepare(
       `UPDATE matches SET finished = ?1 WHERE id = ?2
-       AND EXISTS (SELECT 1 FROM tournaments t WHERE t.id = matches.tournament_id AND (t.status = 'active' OR ?3))`,
+       AND EXISTS (SELECT 1 FROM tournaments t WHERE t.id = matches.tournament_id AND (t.status = 'active' OR ?3))
+       AND NOT EXISTS (SELECT 1 FROM goals WHERE match_id = ?2)`,
     ).bind(finished ? 1 : 0, matchId, isAdmin ? 1 : 0),
     bump(db, match.tournamentId),
   ]);
-  if (!updated?.meta.changes) throw scoresLocked();
+  if (!updated?.meta.changes) throw fail(409, '0-0の記録を変更できませんでした。画面を更新して、得点が入っていないか確認してください。');
   await afterWrite(c, match.tournamentId, match.status);
   return c.json({ ok: true });
 });
