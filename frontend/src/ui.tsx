@@ -50,16 +50,6 @@ export function Logo() {
   );
 }
 
-/** チームのビブス。色は大会での並び順、文字はチーム名の先頭で決まる */
-export function Bib({ name, index }: { name: string; index: number }) {
-  return (
-    <svg className={`bib bib-${((index % 8) + 8) % 8}`} viewBox="0 0 48 48" aria-hidden="true" focusable="false">
-      <path d="M13 4h6c0 4 2 6 5 6s5-2 5-6h6c0 7 1 11 6 14v24a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V18c5-3 6-7 6-14z" />
-      <text x="24" y="33" textAnchor="middle">{[...name.replace(/\s/g, '')].slice(0, 2).join('')}</text>
-    </svg>
-  );
-}
-
 /** フットサルコートのライン */
 export function CourtLines() {
   return (
@@ -77,6 +67,11 @@ const STATUS_LABEL: Record<TournamentStatus, string> = { preparing: '準備中',
 export const StatusTag = ({ status }: { status: TournamentStatus }) => (
   <span className={`tag tag-${status}`}>{STATUS_LABEL[status]}</span>
 );
+
+/** チーム名・メンバー名。lines 行に収まらない分は「…」で省略する（全体は title と読み上げで分かる） */
+export function Name({ text, lines = 1 }: { text: string; lines?: 1 | 2 }) {
+  return <span className={lines === 1 ? 'name' : 'name-2'} title={text}>{text}</span>;
+}
 
 /** まとまりの途中で改行しない見出し */
 export function Phrased({ text }: { text: string }) {
@@ -148,7 +143,7 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
       onClose={(e) => { if (!e.currentTarget.open) onClose(); }}
     >
       <div className="dialog-head">
-        <h1 id={titleId}>{title}</h1>
+        <h1 id={titleId}><Name text={title} lines={2} /></h1>
         <button type="button" className="btn-icon" aria-label="閉じる" onClick={onClose}><Icon name="close" /></button>
       </div>
       {children}

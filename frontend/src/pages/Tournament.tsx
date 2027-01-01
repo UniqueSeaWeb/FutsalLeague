@@ -5,7 +5,7 @@ import { scoreOf } from '../../../shared/standings';
 import type { Match } from '../../../shared/types';
 import { useIsAdmin } from '../api';
 import { useMyTeam, useTitle, useTournament } from '../hooks';
-import { Bib, Field, formatDate, Icon, LoadError, Loading, Notice, Phrased, StatusTag } from '../ui';
+import { Field, formatDate, Icon, LoadError, Loading, Name, Notice, Phrased, StatusTag } from '../ui';
 import { AdminSchedule } from './AdminSchedule';
 import { useTournamentContext, type TournamentContext } from './context';
 
@@ -35,7 +35,6 @@ function TournamentView({ id }: { id: string }) {
     canEditMembers: tournament.status !== 'finished' || isAdmin,
     canEditScores: tournament.status === 'active' || isAdmin,
     nameOf: (entryId) => names.get(entryId) ?? '不明なチーム',
-    bibOf: (entryId) => <Bib name={names.get(entryId) ?? '？'} index={entries.findIndex((e) => e.id === entryId)} />,
   };
   const finished = detail.matches.filter((m) => m.finished).length;
   return (
@@ -71,11 +70,11 @@ function TournamentView({ id }: { id: string }) {
 
 /** 対戦表の1試合 */
 function MatchCard({ match, mine }: { match: Match; mine: string }) {
-  const { detail, nameOf, bibOf } = useTournamentContext();
+  const { detail, nameOf } = useTournamentContext();
   const score = scoreOf(match, detail.goals);
   const started = match.finished || score.home + score.away > 0;
   const side = (id: string) => (
-    <span className={`team${id === mine ? ' mine' : ''}`}>{bibOf(id)}<span>{nameOf(id)}</span></span>
+    <span className={`team${id === mine ? ' mine' : ''}`}><Name text={nameOf(id)} lines={2} /></span>
   );
   return (
     <Link
@@ -151,7 +150,7 @@ function MatchList({ onEdit }: { onEdit: () => void }) {
           <span className="next-time num">{formatTime(next.startMin)}</span>
           <span>
             <strong>次の試合はコート<span className="num">{next.court}</span></strong>
-            <span>{nameOf(next.homeEntryId === mine ? next.awayEntryId : next.homeEntryId)}と対戦</span>
+            <span className="opponent"><span>対</span><Name text={nameOf(next.homeEntryId === mine ? next.awayEntryId : next.homeEntryId)} lines={2} /></span>
           </span>
         </p>
       )}
