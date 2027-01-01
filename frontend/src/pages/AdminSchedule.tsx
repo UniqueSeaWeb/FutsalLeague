@@ -1,0 +1,310 @@
+import { useMemo, useState } from 'react';
+import { Link } from 'react-router';
+import { formatTime, parseTime, toTimeValue } from '../../../shared/date';
+import { createPlan, findConflicts, type Plan } from '../../../shared/schedule';
+import { scoreOf } from '../../../shared/standings';
+import type { Match, MatchInput, ScheduleInput } from '../../../shared/types';
+import { api, errorMessage } from '../api';
+import { useTitle } from '../hooks';
+import { Dialog, Field, Icon, Notice, useAction, useFeedback } from '../ui';
+import { useAdminContext } from './AdminTournament';
+
+/** 空欄は「自動」 */
+const optional = (v: string) => (v === '' ? undefined : Number(v));
+
+/** 途中から組み直すときの開始時刻の初期値。当日なら次の5分刻み、それ以外は最初の未実施の試合 */
+function defaultRestart(heldOn: string, pendingMatches: Match[]): number {
+  const now = new Date();
+  const todayText = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-');
+  if (heldOn === todayText) return Math.min(23 * 60, Math.ceil((now.getHours() * 60 + now.getMinutes() + 5) / 5) * 5);
+  return pendingMatches[0]?.startMin ?? 9 * 60;
+}
+
+export function AdminSchedule() {
+  const { detail, refresh } = useAdminContext();
+  const { tournament, entries, matches, goals } = detail;
+  useTitle(`対戦表の作成 - ${tournament.name}`);
+  const { run, pending } = useAction();
+  const { confirm } = useFeedback();
+
+  const recorded = (m: Match) => m.finished || goals.some((g) => g.matchId === m.id);
+  const hasRecords = matches.some(recorded);
+  const active = entries.filter((e) => !e.withdrawn);
+  const nameOf = (id: string) => entries.find((e) => e.id === id)?.name ?? '不明なチーム';
+
+  const [open, setOpen] = useState(matches.length === 0);
+  const [resumeChoice, setResume] = useState(false);
+  // 記録のある試合ができたら、最初からの作り直しは選べない
+  const resume = hasRecords || resumeChoice;
+  const [start, setStart] = useState(toTimeValue(tournament.startMin));
+  const [restart, setRestart] = useState(() => toTimeValue(defaultRestart(tournament.heldOn, matches.filter((m) => !recorded(m)))));
+  const [end, setEnd] = useState(toTimeValue(tournament.endMin));
+  const [courts, setCourts] = useState(String(tournament.courts));
+  const [matchMin, setMatchMin] = useState('');
+  const [interval, setInterval] = useState('');
+  const [games, setGames] = useState('');
+  const [draft, setDraft] = useState<{ plan: Plan; kept: Match[]; keepBefore: number | null; seed: number } | null>(null);
+  const [error, setError] = useState('');
+  const [editing, setEditing] = useState<Match | 'new' | null>(null);
+
+  const conflicts = useMemo(() => findConflicts(matches), [matches]);
+
+  const generate = (seed: number) => {
+    const from = parseTime(resume ? restart : start);
+    const to = parseTime(end);
+    if (from === null || to === null) return;
+    const keepBefore = resume ? from : null;
+    const kept = matches.filter((m) => recorded(m) || (keepBefore !== null && m.startMin < keepBefore));
+    // 残す試合が指定時刻にかかっていたら、その終了後から組む
+    const begin = Math.max(from, ...(keepBefore === null ? [] : kept.filter((m) => m.startMin < from).map((m) => m.startMin + m.durationMin)));
+    const result = createPlan({
+      entryIds: active.map((e) => e.id), history: kept, startMin: begin, endMin: to, courts: Number(courts),
+      matchMinutes: optional(matchMin), intervalMinutes: optional(interval), gamesPerTeam: optional(games), seed,
+    });
+    if (!result.ok) { setDraft(null); setError(result.reason); return; }
+    setError(begin > from ? `前の試合が${formatTime(begin)}まであるため、${formatTime(begin)}から組みました。` : '');
+    setDraft({ plan: result.plan, kept, keepBefore, seed });
+  };
+
+  const save = async () => {
+    if (!draft) return;
+    const replaced = matches.length - draft.kept.length;
+    if (replaced > 0) {
+      const ok = await confirm({
+        title: '対戦表を置き換えますか',
+        body: <p>これまでの対戦表のうち{replaced}試合を、新しい{draft.plan.matches.length}試合に置き換えます。{draft.kept.length > 0 && `${draft.kept.length}試合はそのまま残ります。`}</p>,
+        action: '置き換える',
+      });
+      if (!ok) return;
+    }
+    const body: ScheduleInput = {
+      startMin: draft.keepBefore === null ? parseTime(start)! : tournament.startMin,
+      endMin: parseTime(end)!,
+      courts: Number(courts),
+      matchMinutes: draft.plan.matchMinutes,
+      intervalMinutes: draft.plan.intervalMinutes,
+      matches: draft.plan.matches,
+      keepBefore: draft.keepBefore,
+      keptMatchIds: draft.kept.map((m) => m.id),
+    };
+    const ok = await run(async () => {
+      try { await api('PUT', `/admin/tournaments/${tournament.id}/schedule`, body); } finally { await refresh(); }
+    }, '対戦表を保存しました');
+    if (ok) { setDraft(null); setOpen(false); window.scrollTo(0, 0); }
+  };
+
+  if (active.length < 2) {
+    return (
+      <>
+        <h1>対戦表</h1>
+        <p>対戦表を作るには、参加チームが2チーム以上必要です。</p>
+        <p><Link className="btn btn-primary" to={`/admin/t/${tournament.id}/teams`}>チームを追加する</Link></p>
+      </>
+    );
+  }
+
+  return (
+    <>
+      <div className="section-head">
+        <h1>対戦表</h1>
+        <p className="muted"><span className="num">{active.length}</span>チーム、<span className="num">{matches.length}</span>試合</p>
+      </div>
+
+      {!open && (
+        <div className="button-row">
+          <button type="button" className="btn btn-primary" onClick={() => setOpen(true)}><Icon name="shuffle" />自動で組み直す</button>
+          <button type="button" className="btn" onClick={() => setEditing('new')}><Icon name="plus" />試合を追加する</button>
+        </div>
+      )}
+
+      {open && (
+        <section className="planner stack" aria-labelledby="auto">
+          <h2 id="auto">自動で組む</h2>
+          <form className="stack" onSubmit={(e) => { e.preventDefault(); generate(1); }} onChange={() => setDraft(null)}>
+            {matches.length > 0 && !hasRecords && (
+              <fieldset className="radios">
+                <legend>組み直す範囲</legend>
+                <label><input type="radio" name="range" checked={resume} onChange={() => setResume(true)} /><span>途中から組み直す<span className="muted">指定した時刻より前の試合は残します</span></span></label>
+                <label><input type="radio" name="range" checked={!resume} onChange={() => setResume(false)} /><span>最初から作り直す<span className="muted">すべての試合を作り直します</span></span></label>
+              </fieldset>
+            )}
+            {hasRecords && <p>指定した時刻より前の試合と、得点の記録がある試合は残し、それ以降を組み直します。</p>}
+            <div className="form-grid form-grid-3">
+              {resume
+                ? <Field label="組み直しの開始">{(p) => <input {...p} type="time" required value={restart} onChange={(e) => setRestart(e.target.value)} />}</Field>
+                : <Field label="開始時間">{(p) => <input {...p} type="time" required value={start} onChange={(e) => setStart(e.target.value)} />}</Field>}
+              <Field label="終了時間">{(p) => <input {...p} type="time" required value={end} onChange={(e) => setEnd(e.target.value)} />}</Field>
+              <Field label="コート数">{(p) => <input {...p} type="number" inputMode="numeric" required min={1} max={10} value={courts} onChange={(e) => setCourts(e.target.value)} />}</Field>
+              <Field label="試合時間（分）">{(p) => <input {...p} type="number" inputMode="numeric" min={3} max={120} placeholder="自動" value={matchMin} onChange={(e) => setMatchMin(e.target.value)} />}</Field>
+              <Field label="インターバル（分）">{(p) => <input {...p} type="number" inputMode="numeric" min={0} max={120} placeholder="自動" value={interval} onChange={(e) => setInterval(e.target.value)} />}</Field>
+              <Field label="1チームの試合数">{(p) => <input {...p} type="number" inputMode="numeric" min={1} max={30} placeholder="自動" value={games} onChange={(e) => setGames(e.target.value)} />}</Field>
+            </div>
+            <p className="muted small">空欄の項目は、時間内に収まるように1分単位で自動で決めます。</p>
+            {error && <Notice kind={draft ? 'warn' : 'error'}><p>{error}</p></Notice>}
+            <div className="button-row">
+              <button type="submit" className="btn btn-primary"><Icon name="shuffle" />対戦表を組む</button>
+              {matches.length > 0 && <button type="button" className="btn" onClick={() => { setOpen(false); setDraft(null); setError(''); }}>やめる</button>}
+            </div>
+          </form>
+
+          {draft && (
+            <section className="draft stack" aria-labelledby="draft">
+              <h3 id="draft">対戦表の案</h3>
+              <dl className="facts">
+                <div><dt>試合時間</dt><dd><span className="num">{draft.plan.matchMinutes}</span>分</dd></div>
+                <div><dt>インターバル</dt><dd><span className="num">{draft.plan.intervalMinutes}</span>分</dd></div>
+                <div><dt>1チームの試合数</dt><dd><span className="num">{draft.plan.minGames === draft.plan.maxGames ? draft.plan.minGames : `${draft.plan.minGames}〜${draft.plan.maxGames}`}</span>試合</dd></div>
+                <div><dt>試合の合計</dt><dd><span className="num">{draft.plan.matches.length}</span>試合</dd></div>
+                <div><dt>最終試合の終了</dt><dd className="num">{formatTime(draft.plan.endMin)}</dd></div>
+                <div><dt>休みなしの連戦</dt><dd>{draft.plan.backToBack ? <><span className="num">{draft.plan.backToBack}</span>回</> : 'なし'}</dd></div>
+              </dl>
+              <DraftList matches={draft.plan.matches} nameOf={nameOf} />
+              <div className="submit-bar button-row">
+                <button type="button" className="btn btn-primary" disabled={pending} onClick={save}><Icon name="check" />この対戦表を保存する</button>
+                <button type="button" className="btn" disabled={pending} onClick={() => generate(draft.seed + 1)}><Icon name="shuffle" />別の組み合わせにする</button>
+              </div>
+              <p className="muted small">保存したあと、1試合ずつ手直しできます。</p>
+            </section>
+          )}
+        </section>
+      )}
+
+      {matches.length > 0 && !draft && (
+        <section className="stack" aria-labelledby="current">
+          <h2 id="current">現在の対戦表</h2>
+          {conflicts.size > 0 && <Notice kind="warn"><p>時間が重なっている試合が{conflicts.size}試合あります。印の付いた試合を直してください。</p></Notice>}
+          <ShiftForm disabled={pending || matches.every(recorded)} onShift={(minutes) => run(async () => {
+            await api('POST', `/admin/tournaments/${tournament.id}/shift`, { minutes });
+            await refresh();
+          }, `これからの試合を${Math.abs(minutes)}分${minutes > 0 ? '遅らせました' : '早めました'}`)} />
+          <ul className="rows">
+            {matches.map((m) => {
+              const score = scoreOf(m, goals);
+              const c = conflicts.get(m.id);
+              return (
+                <li key={m.id} className={`row${c ? ' has-conflict' : ''}`}>
+                  <span className="row-time"><span className="num">{formatTime(m.startMin)}</span><span className="muted">コート{m.court}</span></span>
+                  <span className="row-main">
+                    <strong>{nameOf(m.homeEntryId)} {recorded(m) ? <span className="num">{score.home}-{score.away}</span> : <span className="versus">対</span>} {nameOf(m.awayEntryId)}</strong>
+                    {m.finished && <span className="muted">結果確定</span>}
+                    {c && <span className="conflict"><Icon name="alert" />{[c.team && '同じチームの試合', c.court && '同じコートの試合'].filter(Boolean).join('と')}が重なっています</span>}
+                  </span>
+                  <button type="button" className="btn-icon" aria-label={`${formatTime(m.startMin)} ${nameOf(m.homeEntryId)} 対 ${nameOf(m.awayEntryId)}を編集`} onClick={() => setEditing(m)}><Icon name="pencil" /></button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+
+      {editing && <MatchDialog match={editing === 'new' ? null : editing} recorded={editing !== 'new' && recorded(editing)} onClose={() => setEditing(null)} />}
+    </>
+  );
+}
+
+function DraftList({ matches, nameOf }: { matches: MatchInput[]; nameOf: (id: string) => string }) {
+  const times = [...new Set(matches.map((m) => m.startMin))];
+  return (
+    <ol className="timeline timeline-compact">
+      {times.map((t) => (
+        <li key={t}>
+          <h4 className="num">{formatTime(t)}</h4>
+          <ul>
+            {matches.filter((m) => m.startMin === t).map((m) => (
+              <li key={m.court} className="draft-match"><span className="muted">コート{m.court}</span><span>{nameOf(m.homeEntryId)} <span className="versus">対</span> {nameOf(m.awayEntryId)}</span></li>
+            ))}
+          </ul>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function ShiftForm({ disabled, onShift }: { disabled: boolean; onShift: (minutes: number) => Promise<unknown> }) {
+  const [minutes, setMinutes] = useState('5');
+  const value = Number(minutes);
+  const valid = Number.isInteger(value) && value >= 1 && value <= 180;
+  return (
+    <form className="inline-form" onSubmit={(e) => { e.preventDefault(); void onShift(value); }}>
+      <Field label="これからの試合をずらす（分）">
+        {(p) => <input {...p} type="number" inputMode="numeric" required min={1} max={180} value={minutes} onChange={(e) => setMinutes(e.target.value)} />}
+      </Field>
+      <button type="submit" className="btn" disabled={disabled}>遅らせる</button>
+      <button type="button" className="btn" disabled={disabled || !valid} onClick={() => onShift(-value)}>早める</button>
+    </form>
+  );
+}
+
+function MatchDialog({ match, recorded, onClose }: { match: Match | null; recorded: boolean; onClose: () => void }) {
+  const { detail, refresh } = useAdminContext();
+  const { tournament, entries, matches } = detail;
+  const { toast, confirm } = useFeedback();
+  const last = matches.at(-1);
+  const [home, setHome] = useState(match?.homeEntryId ?? '');
+  const [away, setAway] = useState(match?.awayEntryId ?? '');
+  const [time, setTime] = useState(toTimeValue(
+    match?.startMin ?? (last ? Math.min(23 * 60, last.startMin + last.durationMin + tournament.intervalMinutes) : tournament.startMin)));
+  const [duration, setDuration] = useState(String(match?.durationMin ?? tournament.matchMinutes));
+  const [court, setCourt] = useState(String(match?.court ?? 1));
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const start = parseTime(time);
+  const input = start !== null && home && away && home !== away
+    ? { court: Number(court), startMin: start, durationMin: Number(duration), homeEntryId: home, awayEntryId: away } : null;
+  const id = match?.id ?? 'new';
+  const conflict = input && findConflicts([...matches.filter((m) => m.id !== id), { ...input, id }]).get(id);
+
+  const submit = async (action: () => Promise<unknown>, message: string) => {
+    setBusy(true);
+    setError('');
+    try { await action(); await refresh(); toast(message); onClose(); } catch (e) { setError(errorMessage(e)); setBusy(false); }
+  };
+  const remove = async () => {
+    const ok = await confirm({
+      title: '試合を削除しますか', body: <p>{recorded ? 'この試合の得点の記録も消えます。元に戻せません。' : '対戦表からこの試合を削除します。'}</p>,
+      action: '試合を削除する', danger: true,
+    });
+    if (ok) await submit(() => api('DELETE', `/admin/matches/${match!.id}`), '試合を削除しました');
+  };
+  const teamSelect = (label: string, value: string, set: (v: string) => void) => (
+    <Field label={label}>
+      {(p) => (
+        <select {...p} required disabled={recorded} value={value} onChange={(e) => set(e.target.value)}>
+          <option value="">選んでください</option>
+          {entries.filter((e) => !e.withdrawn || e.id === value).map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
+        </select>
+      )}
+    </Field>
+  );
+
+  return (
+    <Dialog title={match ? '試合を編集' : '試合を追加'} onClose={onClose}>
+      <form onSubmit={(e) => {
+        e.preventDefault();
+        if (busy) return;
+        if (!input) { setError('対戦するチームには別々のチームを選んでください。'); return; }
+        void submit(
+          () => match ? api('PATCH', `/admin/matches/${match.id}`, input) : api('POST', `/admin/tournaments/${tournament.id}/matches`, input),
+          match ? '試合を変更しました' : '試合を追加しました');
+      }}>
+        <div className="dialog-body stack">
+          {error && <Notice kind="error"><p>{error}</p></Notice>}
+          <div className="form-grid">{teamSelect('チーム1', home, setHome)}{teamSelect('チーム2', away, setAway)}</div>
+          {recorded && <p className="muted small">得点の記録があるため、対戦チームは変更できません。</p>}
+          <div className="form-grid form-grid-3">
+            <Field label="開始時間">{(p) => <input {...p} type="time" required value={time} onChange={(e) => setTime(e.target.value)} />}</Field>
+            <Field label="試合時間（分）">{(p) => <input {...p} type="number" inputMode="numeric" required min={1} max={120} value={duration} onChange={(e) => setDuration(e.target.value)} />}</Field>
+            <Field label="コート">{(p) => <input {...p} type="number" inputMode="numeric" required min={1} max={10} value={court} onChange={(e) => setCourt(e.target.value)} />}</Field>
+          </div>
+          {conflict && <Notice kind="warn"><p>この時間は、{[conflict.team && '同じチームの試合', conflict.court && '同じコートの試合'].filter(Boolean).join('と')}が重なっています。</p></Notice>}
+        </div>
+        <div className="actions">
+          {match && <button type="button" className="btn btn-danger" disabled={busy} onClick={remove}>削除する</button>}
+          <button type="button" className="btn" onClick={onClose}>やめる</button>
+          <button type="submit" className="btn btn-primary" disabled={busy}>保存する</button>
+        </div>
+      </form>
+    </Dialog>
+  );
+}
