@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import type { Goal, Match } from './types';
 import { championOf, scorerStandings, teamStandings } from './standings';
-import { fiscalYear } from './date';
+import { fiscalYear, isPast } from './date';
 
 const entries = ['a', 'b', 'c', 'd'].map((id) => ({ id, name: id.toUpperCase(), withdrawn: false }));
 const members = [{ id: 'm1', entryId: 'a', name: '佐藤' }, { id: 'm2', entryId: 'b', name: '鈴木' }];
@@ -45,6 +45,13 @@ it('個人ランキングはオウンゴールを除く', () => {
   const d = detail(game('a', 'b', 2, 1));
   d.goals[0] = { ...d.goals[0]!, ownGoal: true, memberId: null };
   expect(scorerStandings(d).map((r) => [r.member.name, r.goals, r.rank])).toEqual([['佐藤', 1, 1], ['鈴木', 1, 1]]);
+});
+
+it('終了予定を過ぎたかを、開催日と時刻で判断する', () => {
+  const at = (day: number, h: number, m: number) => new Date(2026, 6, day, h, m);
+  expect(isPast('2026-07-31', 19 * 60 + 21, at(31, 19, 20))).toBe(false);
+  expect(isPast('2026-07-31', 19 * 60 + 21, at(31, 19, 21))).toBe(true);
+  expect(isPast('2026-07-31', 19 * 60 + 21, at(30, 23, 0))).toBe(false);
 });
 
 it('年度は4月始まり', () => {

@@ -22,6 +22,12 @@ export function parseTime(value: string): number | null {
   return min < 24 * 60 && Number(m[2]) < 60 ? min : null;
 }
 
+/** 開催日の指定時刻（0時からの分）を過ぎたか。端末の時計で判断する */
+export function isPast(heldOn: string, min: number, now: Date): boolean {
+  const [y, m, d] = heldOn.split('-').map(Number) as [number, number, number];
+  return now.getTime() >= new Date(y, m - 1, d, 0, min).getTime();
+}
+
 /** 実在する日付かどうか */
 export function isValidDate(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;

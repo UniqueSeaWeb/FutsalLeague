@@ -7,6 +7,16 @@ export function useTitle(title?: string) {
   useEffect(() => { document.title = title ? `${title}｜${SITE}` : SITE; }, [title]);
 }
 
+/** 現在時刻。時刻で変わる表示のため、1分ごとに更新する */
+export function useNow() {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 60_000);
+    return () => clearInterval(timer);
+  }, []);
+  return now;
+}
+
 /** 1回だけ読み込むデータ */
 export function useLoad<T>(path: string) {
   const [data, setData] = useState<T | null>(null);

@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useParams } from 'react-router';
-import { formatTime } from '../../../shared/date';
+import { formatTime, isPast } from '../../../shared/date';
 import { scoreOf } from '../../../shared/standings';
 import type { Match } from '../../../shared/types';
 import { useIsAdmin } from '../api';
-import { useMyTeam, useTitle, useTournament } from '../hooks';
+import { useMyTeam, useNow, useTitle, useTournament } from '../hooks';
 import { Field, formatDate, Icon, LoadError, Loading, Name, Notice, Phrased, StatusTag } from '../ui';
 import { AdminSchedule } from './AdminSchedule';
 import { useTournamentContext, type TournamentContext } from './context';
+import { UnconfirmedMatches } from './UnconfirmedMatches';
 
 export function TournamentLayout() {
   const { id = '' } = useParams();
@@ -69,21 +70,24 @@ function TournamentView({ id }: { id: string }) {
 }
 
 /** 対戦表の1試合 */
-function MatchCard({ match, mine }: { match: Match; mine: string }) {
+function MatchCard({ match, mine, now }: { match: Match; mine: string; now: Date }) {
   const { detail, nameOf } = useTournamentContext();
   const score = scoreOf(match, detail.goals);
   const started = match.finished || score.home + score.away > 0;
+  const { heldOn, status } = detail.tournament;
+  const late = !match.finished && status === 'active' && isPast(heldOn, match.startMin + match.durationMin, now);
+  const state = match.finished ? '確定' : late ? '未確定' : started ? '試合中' : '';
   const side = (id: string) => (
     <span className={`team${id === mine ? ' mine' : ''}`}><Name text={nameOf(id)} lines={2} /></span>
   );
   return (
     <Link
-      className={`match-card${match.finished ? ' is-finished' : started ? ' is-live' : ''}`}
+      className={`match-card${late ? ' is-late' : started && !match.finished ? ' is-live' : ''}`}
       to={`/t/${detail.tournament.id}/matches/${match.id}`}
     >
       <span className="match-head">
         <span>コート<span className="num">{match.court}</span></span>
-        {started && <span className="match-state">{match.finished ? '確定' : '試合中'}</span>}
+        {state && <span className="match-state">{state}</span>}
       </span>
       {side(match.homeEntryId)}
       <span className="score">
@@ -109,7 +113,8 @@ export function MatchesPage() {
 
 function MatchList({ onEdit }: { onEdit: () => void }) {
   const { detail, nameOf, isAdmin } = useTournamentContext();
-  const { tournament, entries, matches } = detail;
+  const { tournament, entries, matches, goals } = detail;
+  const now = useNow();
   useTitle(`対戦表 - ${tournament.name}`);
   const [saved, setMine] = useMyTeam(tournament.id);
   const mine = entries.some((e) => e.id === saved) ? saved : '';
@@ -128,7 +133,8 @@ function MatchList({ onEdit }: { onEdit: () => void }) {
   }
 
   const shown = mine ? matches.filter((m) => m.homeEntryId === mine || m.awayEntryId === mine) : matches;
-  const next = mine ? shown.find((m) => !m.finished) : undefined;
+  // 得点が入っている試合は、確定を忘れていても「次の試合」にはしない
+  const next = mine ? shown.find((m) => !m.finished && !goals.some((g) => g.matchId === m.id)) : undefined;
   const times = [...new Set(shown.map((m) => m.startMin))];
 
   return (
@@ -145,6 +151,7 @@ function MatchList({ onEdit }: { onEdit: () => void }) {
           </select>
         )}
       </Field>
+      <UnconfirmedMatches />
       {next && tournament.status !== 'finished' && (
         <p className="next-match">
           <span className="next-time num">{formatTime(next.startMin)}</span>
@@ -160,7 +167,7 @@ function MatchList({ onEdit }: { onEdit: () => void }) {
           <li key={time}>
             <h2 className="num">{formatTime(time)}</h2>
             <ul>
-              {shown.filter((m) => m.startMin === time).map((m) => <li key={m.id}><MatchCard match={m} mine={mine} /></li>)}
+              {shown.filter((m) => m.startMin === time).map((m) => <li key={m.id}><MatchCard match={m} mine={mine} now={now} /></li>)}
             </ul>
           </li>
         ))}
