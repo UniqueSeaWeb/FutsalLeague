@@ -52,9 +52,6 @@ main:focus { outline: none; }
 .muted { color: var(--ink-soft); }
 .small { max-width: 800px; font-size: 14px; }
 .icon { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.icon-ball { stroke: #000; stroke-width: 1; }
-.icon-ball circle { fill: #fff; }
-.icon-ball .pentagon { fill: #000; stroke: none; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .skip-link { position: absolute; left: 8px; top: -64px; z-index: 4; padding: 8px 16px; border-radius: 8px; background: var(--ink); color: #fff; }
 .skip-link:focus { top: 8px; }
