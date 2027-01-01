@@ -1,21 +1,29 @@
 import {
   AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, Color, ConeGeometry, CylinderGeometry, DirectionalLight, Fog,
-  Group, HemisphereLight, InstancedMesh, LineBasicMaterial, LineSegments, type Material, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D,
-  PerspectiveCamera, PlaneGeometry, Points, PointsMaterial, Scene, SphereGeometry, Sprite, SpriteMaterial, SRGBColorSpace, Vector3, WebGLRenderer,
+  Group, HemisphereLight, InstancedMesh, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D,
+  PlaneGeometry, Points, PointsMaterial, Scene, SphereGeometry, Sprite, SpriteMaterial, SRGBColorSpace, Vector3,
 } from 'three';
 
 // 長さの単位はメートル。コートは 20×40、原点が中央、奥が -z
 const W = 20;
-const L = 40;
+export const L = 40;
 const NIGHT = '#00231e';
-const BALL_R = 0.5;
-const BALL_X = 1.5;
-const BALL_Z = 0.8;
-const TOWER_Z = -37; // 奥の観客席の裏
-const CAMERA_Z = 13;
-const INTRO_MS = 3200;
+export const TOWER_Z = -37; // 照明塔の位置。奥の観客席の裏
 
-function texture(width: number, height: number, draw: (g: CanvasRenderingContext2D) => void) {
+/** 夜の空と、ボールに当たる光 */
+export function night() {
+  const scene = new Scene();
+  scene.background = new Color(NIGHT);
+  scene.fog = new Fog(NIGHT, 30, 84);
+  const sun = new DirectionalLight('#fff9e5', 2.4);
+  sun.position.set(-4, 8, 6);
+  const rim = new DirectionalLight('#fabf00', 2);
+  rim.position.set(6, 4, -8);
+  scene.add(sun, rim, new HemisphereLight('#d9eeeb', '#008673', 1.2));
+  return scene;
+}
+
+export function texture(width: number, height: number, draw: (g: CanvasRenderingContext2D) => void) {
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
@@ -26,7 +34,7 @@ function texture(width: number, height: number, draw: (g: CanvasRenderingContext
 }
 
 /** コートの床。線と、照明が当たって明るい部分を1枚の絵にしておく（実際に光を計算するより軽い） */
-function court() {
+export function court() {
   const M = 4; // 線の外側の余白
   const S = 40; // 1mあたりのピクセル数
   const t = texture((W + M * 2) * S, (L + M * 2) * S, (g) => {
@@ -49,7 +57,7 @@ function court() {
     for (const [y, dir] of [[0, 1], [L, -1]] as const) {
       const [l, r] = [W / 2 - 1.5, W / 2 + 1.5];
       g.moveTo(l - 6, y);
-      g.arc(l, y, 6, Math.PI, Math.PI / 2, dir === 1);
+      g.arc(l, y, 6, Math.PI, (Math.PI / 2) * dir, dir === 1);
       g.lineTo(r, y + 6 * dir);
       g.arc(r, y, 6, (Math.PI / 2) * dir, 0, dir === 1);
     }
@@ -75,7 +83,7 @@ function court() {
 }
 
 /** 五角形12枚と六角形20枚のボール。球の各点がどの面に属するかを計算して模様にする */
-function ball() {
+export function ball(radius: number) {
   const p = (1 + Math.sqrt(5)) / 2;
   const faces: { n: Vector3; d: number; five: boolean }[] = [];
   const add = (x: number, y: number, z: number, five: boolean) => faces.push({ n: new Vector3(x, y, z).normalize(), d: five ? 2.327 : 2.267, five });
@@ -106,11 +114,11 @@ function ball() {
     g.putImageData(image, 0, 0);
   });
   map.anisotropy = 4;
-  return new Mesh(new SphereGeometry(BALL_R, 48, 32), new MeshStandardMaterial({ map, roughness: 0.48 }));
+  return new Mesh(new SphereGeometry(radius, 48, 32), new MeshStandardMaterial({ map, roughness: 0.48 }));
 }
 
 /** 四方の照明でできる、十字に伸びた影 */
-function ballShadow() {
+export function ballShadow(radius: number) {
   const map = texture(256, 256, (g) => {
     g.translate(128, 128);
     const blob = (x: number, y: number, rx: number, ry: number, turn: number, alpha: number) => {
@@ -128,13 +136,13 @@ function ballShadow() {
     for (let i = 0; i < 4; i++) blob(44, 0, 68, 24, Math.PI / 4 + (i * Math.PI) / 2, 0.48);
     blob(0, 0, 40, 40, 0, 0.8);
   });
-  const shadow = new Mesh(new PlaneGeometry(5, 5), new MeshBasicMaterial({ map, transparent: true, depthWrite: false }));
+  const shadow = new Mesh(new PlaneGeometry(radius * 10, radius * 10), new MeshBasicMaterial({ map, transparent: true, depthWrite: false }));
   shadow.rotation.x = -Math.PI / 2;
   shadow.position.y = 0.01;
   return shadow;
 }
 
-function goal(z: number, dir: 1 | -1) {
+export function goal(z: number, dir: 1 | -1) {
   const group = new Group();
   const white = new MeshBasicMaterial({ color: '#fff' });
   const bar = (length: number, x: number, y: number, across = false) => {
@@ -162,7 +170,7 @@ function goal(z: number, dir: 1 | -1) {
 }
 
 /** コートを囲む観客席。段は黒い影、観客は小さな光の点で表す */
-function stands() {
+export function stands() {
   const group = new Group();
   const rows = 9;
   const step = new InstancedMesh(new BoxGeometry(1, 1, 1), new MeshBasicMaterial({ color: '#003a32' }), rows * 3);
@@ -211,7 +219,7 @@ function stands() {
   return group;
 }
 
-function floodlights() {
+export function floodlights() {
   const group = new Group();
   const glow = texture(128, 128, (g) => {
     const fill = g.createRadialGradient(64, 64, 0, 64, 64, 64);
@@ -265,121 +273,4 @@ function floodlights() {
     }
   };
   return { group, place };
-}
-
-const ease = (t: number) => 1 - (1 - t) ** 3;
-const mix = (a: number, b: number, t: number) => a + (b - a) * t;
-
-/**
- * 夜のスタジアムを host いっぱいに描く。floor の上端あたりに地平線を合わせる。
- * 動くのは最初の数秒と、スクロール・マウス操作の間だけ。止まっている間は描き直さない
- */
-export function startStadium(host: HTMLElement, floor: HTMLElement, { still, onReady, onLost }: { still: boolean; onReady: () => void; onLost: () => void }) {
-  const renderer = new WebGLRenderer({ antialias: true, powerPreference: 'low-power' });
-  const canvas = renderer.domElement;
-  canvas.className = 'stadium';
-  canvas.setAttribute('aria-hidden', 'true');
-  host.prepend(canvas);
-
-  const scene = new Scene();
-  scene.background = new Color(NIGHT);
-  scene.fog = new Fog(NIGHT, 30, 84);
-  const lights = floodlights();
-  const theBall = ball();
-  const shadow = ballShadow();
-  const sun = new DirectionalLight('#fff9e5', 2.4);
-  sun.position.set(-4, 8, 6);
-  const rim = new DirectionalLight('#fabf00', 2);
-  rim.position.set(6, 4, -8);
-  scene.add(court(), stands(), lights.group, goal(-L / 2, 1), goal(L / 2, -1), shadow, theBall, sun, rim, new HemisphereLight('#d9eeeb', '#008673', 1.2));
-
-  const camera = new PerspectiveCamera(40, 1, 0.1, 200);
-  let played = still ? INTRO_MS : 0;
-  let last = 0;
-  let slow = 0;
-  let frame = 0;
-  let visible = true;
-  let pointer = 0;
-  let sway = 0;
-
-  const resize = () => {
-    const [w, h] = [host.clientWidth, host.clientHeight];
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-    renderer.setSize(w, h, false);
-    // 文字の下の空いた部分に地平線が来るよう、画角は変えずに絵だけを上下にずらす
-    const view = floor.offsetHeight;
-    const horizon = h - view * 0.64;
-    camera.aspect = w / h;
-    camera.fov = (Math.atan(h / 2 / (view * 2)) * 360) / Math.PI;
-    camera.setViewOffset(w, h, 0, h / 2 - horizon, w, h);
-    // 狭い画面ではボタンに重ならない高さに抑える
-    const halfWidth = (w / 2 / (view * 2)) * (CAMERA_Z - TOWER_Z);
-    lights.place(Math.min(halfWidth * (w < 1200 ? 0.84 : 0.92), 34), w < 1200 ? 10.5 : 18);
-  };
-
-  const draw = (now: number) => {
-    frame = 0;
-    if (played < INTRO_MS && last) {
-      const passed = now - last;
-      // 1コマ目の準備に時間がかかっても演出を飛ばさない。ずっと遅い端末では、すぐ最後の絵にする
-      slow = passed > 120 ? slow + 1 : 0;
-      played = slow > 4 ? INTRO_MS : Math.min(played + Math.min(passed, 50), INTRO_MS);
-    }
-    last = now;
-    const t = played / INTRO_MS;
-    const down = ease(t);
-    const roll = ease(Math.min(t * 1.08, 1));
-    const scrolled = still ? 0 : Math.min(scrollY / host.clientHeight, 1);
-    sway += (pointer - sway) * 0.08;
-    camera.position.set(mix(-7, 0, down) + sway, mix(15, 3.2, down) + scrolled * 1.5, mix(24, CAMERA_Z, down));
-    camera.rotation.y = mix(-0.24, 0, down) + sway * 0.03;
-    const x = mix(-11, BALL_X, roll);
-    theBall.position.set(x, BALL_R, BALL_Z);
-    theBall.rotation.set(0.4, 0.3, -(x - BALL_X) / BALL_R + 0.2);
-    shadow.position.x = x;
-    shadow.position.z = BALL_Z;
-    renderer.render(scene, camera);
-    if (t < 1 || Math.abs(pointer - sway) > 0.01) request();
-  };
-  const request = () => { if (!frame && visible) frame = requestAnimationFrame(draw); };
-
-  const stop = new AbortController();
-  const { signal } = stop;
-  const sized = new ResizeObserver(() => { resize(); request(); });
-  // 画面の外に出たら描かない
-  const seen = new IntersectionObserver(([e]) => {
-    visible = e!.isIntersecting;
-    if (visible) request();
-  });
-  canvas.addEventListener('webglcontextlost', () => { visible = false; onLost(); }, { signal });
-  if (!still) {
-    addEventListener('scroll', request, { signal, passive: true });
-    host.addEventListener('pointermove', (e) => {
-      if (e.pointerType !== 'mouse') return;
-      pointer = (e.clientX / innerWidth - 0.5) * 3;
-      request();
-    }, { signal });
-  }
-  resize();
-  renderer.compile(scene, camera);
-  sized.observe(host);
-  seen.observe(host);
-  requestAnimationFrame(onReady);
-
-  return () => {
-    stop.abort();
-    sized.disconnect();
-    seen.disconnect();
-    cancelAnimationFrame(frame);
-    scene.traverse((o) => {
-      if (!(o instanceof Mesh || o instanceof Points || o instanceof LineSegments || o instanceof Sprite)) return;
-      o.geometry.dispose();
-      const m = o.material as Material & { map?: CanvasTexture | null };
-      m.map?.dispose();
-      m.dispose();
-    });
-    renderer.dispose();
-    renderer.forceContextLoss();
-    canvas.remove();
-  };
 }

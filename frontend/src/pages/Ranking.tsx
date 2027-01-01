@@ -4,6 +4,7 @@ import { Icon, Name } from '../ui';
 import { useTournamentContext } from './context';
 import { MyTag } from './MyTeam';
 import { UnconfirmedMatches } from './UnconfirmedMatches';
+import { Winner } from './Winner';
 
 const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
 
@@ -24,9 +25,7 @@ export function RankingPage() {
         <p className="muted">{final ? '最終結果' : '途中経過'}</p>
       </div>
       <UnconfirmedMatches />
-      {champions.length > 0 && (
-        <p className="winner"><Icon name="trophy" /><span>優勝<strong><Name text={champions.map((r) => r.entry.name).join('、')} lines={2} /></strong></span></p>
-      )}
+      {champions.length > 0 && <Winner name={champions.map((r) => r.entry.name).join('、')} />}
       {podium.length > 0 && (
         <div className="podium" aria-hidden="true">
           {podium.map((r) => (
