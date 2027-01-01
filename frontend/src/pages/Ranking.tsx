@@ -11,7 +11,6 @@ export function RankingPage() {
   useTitle(`チームランキング - ${detail.tournament.name}`);
   const [mine] = useMyTeam(detail.tournament.id);
   const rows = teamStandings(detail);
-  const finished = detail.matches.filter((m) => m.finished).length;
   const final = detail.tournament.status === 'finished';
   // 同順位で4チーム以上が並ぶときは、一部だけを表彰台に載せない
   const top = rows.filter((r) => r.rank !== null && r.rank <= 3);
@@ -22,7 +21,7 @@ export function RankingPage() {
     <>
       <div className="section-head">
         <h1 id="team-ranking">チームランキング</h1>
-        <p className="muted">{final ? '最終結果' : <><span className="num">{finished}</span> / <span className="num">{detail.matches.length}</span> 試合終了時点</>}</p>
+        <p className="muted">{final ? '最終結果' : '途中経過'}</p>
       </div>
       <UnconfirmedMatches />
       {champions.length > 0 && (
@@ -38,32 +37,35 @@ export function RankingPage() {
           ))}
         </div>
       )}
-      <div className="table-wrap card" role="region" aria-labelledby="team-ranking" tabIndex={0}>
-        <table>
+      <div className="table-wrap card">
+        <table aria-labelledby="team-ranking">
           <thead>
             <tr>
               <th scope="col">順位</th><th scope="col" className="left">チーム</th><th scope="col">ポイント</th>
-              <th scope="col">得失点差</th><th scope="col">勝ち点</th><th scope="col">試合数</th>
-              <th scope="col">勝</th><th scope="col">分</th><th scope="col">敗</th>
-              <th scope="col">得点</th><th scope="col">失点</th>
+              <th scope="col">得失点差</th><th scope="col" className="wide">勝ち点</th><th scope="col" className="wide">試合数</th>
+              <th scope="col" className="wide">勝</th><th scope="col" className="wide">分</th><th scope="col" className="wide">敗</th>
+              <th scope="col" className="wide">得点</th><th scope="col" className="wide">失点</th>
             </tr>
           </thead>
           <tbody>
             {rows.map((r) => (
               <tr key={r.entry.id} className={`${r.rank === 1 ? 'top' : ''}${r.entry.id === mine ? ' mine' : ''}`}>
-                <td className="num rank">{r.rank ?? '-'}</td>
-                <th scope="row"><Name text={r.entry.name} lines={2} />{r.entry.withdrawn && <span className="muted">（棄権）</span>}</th>
-                <td className="num point">{r.average?.toFixed(2) ?? '-'}</td>
-                <td className="num">{r.played ? signed(r.goalDiff) : '-'}</td>
-                <td className="num">{r.points}</td><td className="num">{r.played}</td>
-                <td className="num">{r.won}</td><td className="num">{r.drawn}</td><td className="num">{r.lost}</td>
-                <td className="num">{r.goalsFor}</td><td className="num">{r.goalsAgainst}</td>
+                <td className="num rank"><span>{r.rank ?? '-'}</span></td>
+                <th scope="row">
+                  <Name text={r.entry.name} lines={2} />{r.entry.withdrawn && <span className="muted">（棄権）</span>}
+                  <span className="sub narrow">{r.won}勝{r.drawn}分{r.lost}敗</span>
+                </th>
+                {/* 狭い画面では、右側の列の代わりに計算の元になる数を小さく添える */}
+                <td className="num point">{r.average?.toFixed(2) ?? '-'}{r.played > 0 && <span className="sub narrow">{r.points}÷{r.played}試合</span>}</td>
+                <td className="num">{r.played ? signed(r.goalDiff) : '-'}{r.played > 0 && <span className="sub narrow">得{r.goalsFor} 失{r.goalsAgainst}</span>}</td>
+                <td className="num wide">{r.points}</td><td className="num wide">{r.played}</td>
+                <td className="num wide">{r.won}</td><td className="num wide">{r.drawn}</td><td className="num wide">{r.lost}</td>
+                <td className="num wide">{r.goalsFor}</td><td className="num wide">{r.goalsAgainst}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      <p className="muted small scroll-hint">表を横に動かすと、試合数や勝敗も見られます。</p>
       <p className="muted small">
         ポイントは勝ち点÷試合数です（勝ち3、引き分け1、負け0）。同じ場合は得失点差で決めます。結果が確定した試合だけを集計しています。
       </p>
@@ -82,15 +84,15 @@ export function ScorersPage() {
       {rows.length === 0
         ? <div className="card empty"><Icon name="ball" /><p>試合結果が確定すると、得点した人がここに表示されます。</p></div>
         : (
-          <div className="table-wrap card" role="region" aria-labelledby="scorer-ranking" tabIndex={0}>
-            <table className="scorers">
+          <div className="table-wrap card">
+            <table className="scorers" aria-labelledby="scorer-ranking">
               <thead><tr><th scope="col">順位</th><th scope="col" className="left">名前とチーム</th><th scope="col">得点</th></tr></thead>
               <tbody>
                 {rows.map((r) => (
                   <tr key={r.member.id} className={`${r.rank === 1 ? 'top' : ''}${r.entry.id === mine ? ' mine' : ''}`}>
-                    <td className="num rank">{r.rank}</td>
-                    <th scope="row"><Name text={r.member.name} /><span className="scorer-team"><Name text={r.entry.name} /></span></th>
-                    <td className="num point">{r.goals}</td>
+                    <td className="num rank"><span>{r.rank}</span></td>
+                    <th scope="row"><Name text={r.member.name} /><span className="sub"><Name text={r.entry.name} /></span></th>
+                    <td className="num point">{r.goals}<span className="unit">点</span></td>
                   </tr>
                 ))}
               </tbody>

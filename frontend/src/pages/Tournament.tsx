@@ -17,6 +17,7 @@ export function TournamentLayout() {
 
 function TournamentView({ id }: { id: string }) {
   const { detail, error, refresh } = useTournament(id);
+  const { pathname } = useLocation();
   const isAdmin = useIsAdmin();
 
   if (!detail || error?.notFound) {
@@ -38,23 +39,25 @@ function TournamentView({ id }: { id: string }) {
     nameOf: (entryId) => names.get(entryId) ?? '不明なチーム',
   };
   const finished = detail.matches.filter((m) => m.finished).length;
+  // 試合の画面は対戦表の中にあるので、メニューでは対戦表を示す
+  const inMatch = pathname.startsWith(`/t/${id}/matches/`);
   return (
     <>
       <div className="title-bar">
         <div className="title-inner">
-          <p className="title-meta"><StatusTag status={tournament.status} />{formatDate(tournament.heldOn)}</p>
+          <p className="title-meta">
+            <StatusTag status={tournament.status} />{formatDate(tournament.heldOn)}
+            {detail.matches.length > 0 && <span className="title-count"><span className="num">{finished}</span> / <span className="num">{detail.matches.length}</span> 試合終了</span>}
+          </p>
           <p className="title-name"><Phrased text={tournament.name} /></p>
           {detail.matches.length > 0 && (
-            <div className="title-progress">
-              <progress aria-label="終了した試合" max={detail.matches.length} value={finished} />
-              <p><span className="num">{finished}</span> / <span className="num">{detail.matches.length}</span> 試合終了</p>
-            </div>
+            <progress aria-label="終了した試合" max={detail.matches.length} value={finished} />
           )}
         </div>
       </div>
       <nav className="tabs" aria-label="大会メニュー">
         <ul>
-          <li><NavLink to={`/t/${id}`} end><Icon name="calendar" />対戦表</NavLink></li>
+          <li><NavLink to={`/t/${id}`} end className={({ isActive }) => (isActive || inMatch ? 'active' : '')}><Icon name="calendar" />対戦表</NavLink></li>
           <li><NavLink to={`/t/${id}/ranking`}><Icon name="trophy" />順位</NavLink></li>
           <li><NavLink to={`/t/${id}/scorers`}><Icon name="ball" />得点</NavLink></li>
           <li><NavLink to={`/t/${id}/teams`}><Icon name="users" />チーム</NavLink></li>
@@ -77,8 +80,8 @@ function MatchCard({ match, mine, now }: { match: Match; mine: string; now: Date
   const { heldOn, status } = detail.tournament;
   const late = !match.finished && status === 'active' && isPast(heldOn, match.startMin + match.durationMin, now);
   const state = match.finished ? '確定' : late ? '未確定' : started ? '試合中' : '';
-  const side = (id: string) => (
-    <span className={`team${id === mine ? ' mine' : ''}`}><Name text={nameOf(id)} lines={2} /></span>
+  const side = (id: string, own: number, other: number) => (
+    <span className={`team${id === mine ? ' mine' : ''}${match.finished && own < other ? ' lost' : ''}`}><Name text={nameOf(id)} lines={2} /></span>
   );
   return (
     <Link
@@ -89,13 +92,13 @@ function MatchCard({ match, mine, now }: { match: Match; mine: string; now: Date
         <span>コート<span className="num">{match.court}</span></span>
         {state && <span className="match-state">{state}</span>}
       </span>
-      {side(match.homeEntryId)}
+      {side(match.homeEntryId, score.home, score.away)}
       <span className="score">
         {started
           ? <span className="num">{score.home}<span className="dash">-</span>{score.away}</span>
           : <span className="versus">対</span>}
       </span>
-      {side(match.awayEntryId)}
+      {side(match.awayEntryId, score.away, score.home)}
     </Link>
   );
 }
@@ -135,7 +138,23 @@ function MatchList({ onEdit }: { onEdit: () => void }) {
   const shown = mine ? matches.filter((m) => m.homeEntryId === mine || m.awayEntryId === mine) : matches;
   // 得点が入っている試合は、確定を忘れていても「次の試合」にはしない
   const next = mine ? shown.find((m) => !m.finished && !goals.some((g) => g.matchId === m.id)) : undefined;
-  const times = [...new Set(shown.map((m) => m.startMin))];
+  // 開催中は、終わった試合を後ろに回して、いま必要な試合を先に見せる
+  const open = shown.filter((m) => !m.finished);
+  const done = shown.filter((m) => m.finished);
+  const split = tournament.status === 'active' && open.length > 0 && done.length > 0;
+  const Time = split ? 'h3' : 'h2';
+  const timeline = (list: Match[]) => (
+    <ol className="timeline">
+      {[...new Set(list.map((m) => m.startMin))].map((time) => (
+        <li key={time}>
+          <Time className="num">{formatTime(time)}</Time>
+          <ul>
+            {list.filter((m) => m.startMin === time).map((m) => <li key={m.id}><MatchCard match={m} mine={mine} now={now} /></li>)}
+          </ul>
+        </li>
+      ))}
+    </ol>
+  );
 
   return (
     <>
@@ -162,16 +181,12 @@ function MatchList({ onEdit }: { onEdit: () => void }) {
         </p>
       )}
       {shown.length === 0 && <p>このチームの試合はまだありません。</p>}
-      <ol className="timeline">
-        {times.map((time) => (
-          <li key={time}>
-            <h2 className="num">{formatTime(time)}</h2>
-            <ul>
-              {shown.filter((m) => m.startMin === time).map((m) => <li key={m.id}><MatchCard match={m} mine={mine} now={now} /></li>)}
-            </ul>
-          </li>
-        ))}
-      </ol>
+      {split ? (
+        <>
+          <section className="stack-tight" aria-labelledby="upcoming"><h2 id="upcoming">いま・これからの試合</h2>{timeline(open)}</section>
+          <section className="stack-tight" aria-labelledby="done"><h2 id="done">終わった試合</h2>{timeline(done)}</section>
+        </>
+      ) : timeline(shown)}
     </>
   );
 }

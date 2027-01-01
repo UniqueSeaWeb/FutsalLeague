@@ -54,11 +54,14 @@ export function Logo() {
 export function CourtLines() {
   return (
     <svg className="court-lines" viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
-      <path vectorEffect="non-scaling-stroke" d="M200 0v200M0 40h12a60 60 0 0 1 48 48v24a60 60 0 0 1-48 48H0M400 40h-12a60 60 0 0 0-48 48v24a60 60 0 0 0 48 48h12" />
+      <path vectorEffect="non-scaling-stroke" d="M200 0v200" />
       <circle vectorEffect="non-scaling-stroke" cx="200" cy="100" r="40" />
       <circle className="spot" cx="200" cy="100" r="4" />
-      <circle className="spot" cx="96" cy="100" r="3" />
-      <circle className="spot" cx="304" cy="100" r="3" />
+      <g className="goal-area">
+        <path vectorEffect="non-scaling-stroke" d="M0 40h12a60 60 0 0 1 48 48v24a60 60 0 0 1-48 48H0M400 40h-12a60 60 0 0 0-48 48v24a60 60 0 0 0 48 48h12" />
+        <circle className="spot" cx="96" cy="100" r="3" />
+        <circle className="spot" cx="304" cy="100" r="3" />
+      </g>
     </svg>
   );
 }

@@ -34,8 +34,8 @@ export function TeamsPage() {
             <Link className={`team-card${e.withdrawn ? ' is-out' : ''}`} to={`/t/${tournament.id}/teams/${e.id}`}>
               <span className="row-main">
                 <strong className="name-line"><Name text={e.name} />{e.withdrawn && <span>（棄権）</span>}</strong>
-                <span className="muted">メンバー<span className="num">{members.filter((m) => m.entryId === e.id).length}</span>人</span>
               </span>
+              <span className="muted"><span className="sr-only">メンバー</span><span className="num">{members.filter((m) => m.entryId === e.id).length}</span>人</span>
               <Icon name="next" />
             </Link>
           </li>

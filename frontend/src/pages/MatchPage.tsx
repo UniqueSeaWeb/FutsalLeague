@@ -86,6 +86,7 @@ export function MatchPage() {
         <span>コート<span className="num">{match.court}</span></span>
         <strong>{match.finished ? '結果確定' : list.length ? '試合中' : '試合前'}</strong>
       </p>
+      <p className="sr-only" role="status" aria-atomic="true">{nameOf(match.homeEntryId)} {score.home}点、{nameOf(match.awayEntryId)} {score.away}点</p>
       <div className="court scoreboard">
         <CourtLines />
         {half(match.homeEntryId, score.home)}
