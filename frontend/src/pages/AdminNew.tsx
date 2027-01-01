@@ -70,14 +70,14 @@ export function AdminNew() {
 
   const create = () => run(async () => {
     const { id } = await api<{ id: string }>('POST', '/admin/tournaments', { name, heldOn, teams });
-    void navigate(`/admin/t/${id}/schedule`, { replace: true });
+    void navigate(`/t/${id}`, { replace: true });
   }, '大会を作成しました');
 
   return (
     <div className="page stack">
-      <p><Link className="back" to="/admin"><Icon name="back" />大会の管理へ戻る</Link></p>
+      <p><Link className="back" to="/"><Icon name="back" />大会一覧へ戻る</Link></p>
       <h1>新しい大会を作る</h1>
-      <form id="create" className="form-grid" onSubmit={(e) => { e.preventDefault(); void create(); }}>
+      <form id="create" className="form-grid card" onSubmit={(e) => { e.preventDefault(); void create(); }}>
         <Field label="大会名">
           {(p) => <input {...p} type="text" required maxLength={50} autoComplete="off" placeholder="例：第1回 本社部フットサルリーグ" value={name} onChange={(e) => setName(e.target.value)} />}
         </Field>
@@ -85,7 +85,7 @@ export function AdminNew() {
           {(p) => <input {...p} type="date" required value={heldOn} onChange={(e) => setHeldOn(e.target.value)} />}
         </Field>
       </form>
-      <section className="stack" aria-labelledby="teams">
+      <section className="stack card" aria-labelledby="teams">
         <div className="section-head">
           <h2 id="teams">参加チーム</h2>
           <p className="muted"><span className="num">{teams.length}</span>チーム</p>

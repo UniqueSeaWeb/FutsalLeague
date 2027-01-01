@@ -1,20 +1,17 @@
 import { useEffect, useRef } from 'react';
-import { HashRouter, Link, Outlet, Route, Routes, useLocation } from 'react-router';
-import { useIsAdmin } from './api';
+import { HashRouter, Link, Navigate, Outlet, Route, Routes, useLocation, useParams } from 'react-router';
 import { useTitle } from './hooks';
-import { AdminHome, AdminGate, Login } from './pages/AdminHome';
 import { AdminNew } from './pages/AdminNew';
-import { AdminOverview, AdminTeams, AdminTournament } from './pages/AdminTournament';
-import { AdminSchedule } from './pages/AdminSchedule';
+import { AdminOverview } from './pages/AdminOverview';
 import { Home } from './pages/Home';
+import { AccountButton, AdminOnly } from './pages/Login';
 import { MatchPage } from './pages/MatchPage';
 import { RankingPage, ScorersPage } from './pages/Ranking';
 import { TeamPage, TeamsPage } from './pages/Teams';
 import { MatchesPage, TournamentLayout } from './pages/Tournament';
-import { FeedbackProvider, Icon } from './ui';
+import { FeedbackProvider, Logo } from './ui';
 
 function Shell() {
-  const isAdmin = useIsAdmin();
   const { pathname } = useLocation();
   const main = useRef<HTMLElement>(null);
   const first = useRef(true);
@@ -36,10 +33,10 @@ function Shell() {
         本文へ移動
       </a>
       <header className="site-header">
-        <Link to="/" className="brand">本社部フットサルリーグ</Link>
-        <Link to="/admin" className="header-link">
-          <Icon name={isAdmin ? 'settings' : 'lock'} />{isAdmin ? '管理' : '管理者'}
-        </Link>
+        <div className="site-header-inner">
+          <Link to="/" className="brand"><Logo />本社部フットサルリーグ</Link>
+          <AccountButton />
+        </div>
       </header>
       <main id="main" ref={main} tabIndex={-1}><Outlet /></main>
     </>
@@ -57,6 +54,13 @@ function NotFound() {
   );
 }
 
+/** 以前の管理者用URLから、共通のURLへ移す */
+function OldAdminUrl() {
+  const { id, '*': page } = useParams();
+  const next = page === 'teams' ? '/teams' : page === 'schedule' ? '' : '/manage';
+  return <Navigate to={`/t/${id}${next}`} replace />;
+}
+
 export function App() {
   return (
     <FeedbackProvider>
@@ -71,17 +75,12 @@ export function App() {
               <Route path="teams" element={<TeamsPage />} />
               <Route path="teams/:entryId" element={<TeamPage />} />
               <Route path="matches/:matchId" element={<MatchPage />} />
+              <Route path="manage" element={<AdminOnly><AdminOverview /></AdminOnly>} />
             </Route>
-            <Route path="admin/login" element={<Login />} />
-            <Route path="admin" element={<AdminGate />}>
-              <Route index element={<AdminHome />} />
-              <Route path="new" element={<AdminNew />} />
-              <Route path="t/:id" element={<AdminTournament />}>
-                <Route index element={<AdminOverview />} />
-                <Route path="teams" element={<AdminTeams />} />
-                <Route path="schedule" element={<AdminSchedule />} />
-              </Route>
-            </Route>
+            <Route path="new" element={<AdminOnly><AdminNew /></AdminOnly>} />
+            <Route path="admin/new" element={<Navigate to="/new" replace />} />
+            <Route path="admin/t/:id/*" element={<OldAdminUrl />} />
+            <Route path="admin/*" element={<Navigate to="/" replace />} />
             <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>

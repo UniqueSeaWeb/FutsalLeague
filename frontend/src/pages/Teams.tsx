@@ -1,38 +1,105 @@
 import { useRef, useState } from 'react';
-import { Link, useParams } from 'react-router';
-import type { Member } from '../../../shared/types';
+import { Link, useNavigate, useParams } from 'react-router';
+import type { Entry, Member } from '../../../shared/types';
 import { api, errorMessage } from '../api';
 import { useTitle } from '../hooks';
 import { Dialog, Field, Icon, Notice, useAction, useFeedback } from '../ui';
-import { useTournamentContext } from './Tournament';
+import { AddTeamsDialog } from './AdminOverview';
+import { useTournamentContext } from './context';
 
 export function TeamsPage() {
-  const { detail, canEditMembers } = useTournamentContext();
-  useTitle(`チーム - ${detail.tournament.name}`);
+  const { detail, canEditMembers, isAdmin, bibOf } = useTournamentContext();
+  const { tournament, entries, members, matches } = detail;
+  useTitle(`チーム - ${tournament.name}`);
+  const [adding, setAdding] = useState(false);
+  const idle = matches.length > 0
+    ? entries.filter((e) => !e.withdrawn && !matches.some((m) => m.homeEntryId === e.id || m.awayEntryId === e.id)) : [];
   return (
     <>
-      <h1>チーム</h1>
-      {detail.entries.length === 0
-        ? <p>参加チームはまだ登録されていません。</p>
-        : canEditMembers && <p>自分のチームを選んで、メンバーを登録してください。</p>}
-      <ul className="rows">
-        {detail.entries.map((e) => (
+      <div className="section-head">
+        <h1>チーム</h1>
+        {isAdmin && <button type="button" className="btn btn-primary" onClick={() => setAdding(true)}><Icon name="plus" />チームを追加する</button>}
+      </div>
+      {entries.length === 0
+        ? <div className="card empty"><Icon name="users" /><p>参加チームはまだ登録されていません。</p></div>
+        : canEditMembers && <p>{isAdmin ? 'チームを選ぶと、メンバーの登録、チーム名の変更、不参加の設定ができます。' : '自分のチームを選んで、メンバーを登録してください。'}</p>}
+      {isAdmin && idle.length > 0 && (
+        <Notice kind="warn">
+          <p>{idle.map((e) => e.name).join('、')}の試合がまだ組まれていません。<Link to={`/t/${tournament.id}`} state={{ edit: true }}>対戦表を組み直す</Link></p>
+        </Notice>
+      )}
+      <ul className="team-grid">
+        {entries.map((e) => (
           <li key={e.id}>
-            <Link className="row-link" to={`/t/${detail.tournament.id}/teams/${e.id}`}>
-              <span className="row-main"><strong>{e.name}{e.withdrawn && '（棄権）'}</strong></span>
-              <span className="muted"><span className="num">{detail.members.filter((m) => m.entryId === e.id).length}</span>人</span>
+            <Link className={`team-card${e.withdrawn ? ' is-out' : ''}`} to={`/t/${tournament.id}/teams/${e.id}`}>
+              {bibOf(e.id)}
+              <span className="row-main">
+                <strong>{e.name}{e.withdrawn && '（棄権）'}</strong>
+                <span className="muted">メンバー<span className="num">{members.filter((m) => m.entryId === e.id).length}</span>人</span>
+              </span>
               <Icon name="next" />
             </Link>
           </li>
         ))}
       </ul>
+      {adding && <AddTeamsDialog onClose={() => setAdding(false)} />}
     </>
+  );
+}
+
+/** 管理者向けのチームの設定 */
+function TeamSettings({ entry }: { entry: Entry }) {
+  const { detail, refresh } = useTournamentContext();
+  const { tournament, matches, goals } = detail;
+  const [renaming, setRenaming] = useState(false);
+  const navigate = useNavigate();
+  const { run, pending } = useAction();
+  const { confirm } = useFeedback();
+  const recorded = matches.some((m) =>
+    (m.homeEntryId === entry.id || m.awayEntryId === entry.id) && (m.finished || goals.some((g) => g.matchId === m.id)));
+
+  const leave = async () => {
+    const ok = await confirm(recorded
+      ? { title: `${entry.name}を棄権にしますか`, body: <p>終えた試合の記録は残し、これからの試合を対戦表から外します。空いた枠は、対戦表で組み直せます。</p>, action: '棄権にする', danger: true }
+      : { title: `${entry.name}を不参加にしますか`, body: <p>登録したメンバーと対戦表の試合も削除します。空いた枠は、対戦表で組み直せます。</p>, action: '不参加にする', danger: true });
+    if (!ok) return;
+    await run(async () => {
+      if (recorded) await api('PATCH', `/admin/entries/${entry.id}`, { withdrawn: true }, { retry: true });
+      else {
+        await api('DELETE', `/admin/entries/${entry.id}`);
+        void navigate(`/t/${tournament.id}/teams`, { replace: true });
+      }
+      await refresh();
+    }, recorded ? `${entry.name}を棄権にしました` : `${entry.name}を不参加にしました`);
+  };
+  const rejoin = () => run(async () => {
+    await api('PATCH', `/admin/entries/${entry.id}`, { withdrawn: false }, { retry: true });
+    await refresh();
+  }, `${entry.name}を参加に戻しました`);
+
+  return (
+    <section className="card stack-tight" aria-labelledby="team-settings">
+      <h2 id="team-settings">チームの設定</h2>
+      <div className="button-row">
+        <button type="button" className="btn" onClick={() => setRenaming(true)}><Icon name="pencil" />チーム名を変更する</button>
+        {entry.withdrawn
+          ? <button type="button" className="btn" disabled={pending} onClick={rejoin}>参加に戻す</button>
+          : <button type="button" className="btn btn-danger" disabled={pending} onClick={leave}>{recorded ? '棄権にする' : '不参加にする'}</button>}
+      </div>
+      {renaming && (
+        <RenameDialog
+          title="チーム名を変更" label="チーム名" initial={entry.name} hint="この大会の表示だけが変わります。過去の大会の記録は変わりません。"
+          onClose={() => setRenaming(false)}
+          onSave={async (name) => { await api('PATCH', `/admin/entries/${entry.id}`, { name }); await refresh(); }}
+        />
+      )}
+    </section>
   );
 }
 
 export function TeamPage() {
   const { entryId } = useParams();
-  const { detail, refresh, canEditMembers } = useTournamentContext();
+  const { detail, refresh, canEditMembers, isAdmin, bibOf } = useTournamentContext();
   const entry = detail.entries.find((e) => e.id === entryId);
   const members = detail.members.filter((m) => m.entryId === entryId);
   const [name, setName] = useState('');
@@ -64,13 +131,16 @@ export function TeamPage() {
   return (
     <>
       {back}
-      <div className="section-head">
-        <h1>{entry.name}</h1>
-        <p className="muted">メンバー<span className="num"> {members.length}</span>人</p>
+      <div className="team-head">
+        {bibOf(entry.id)}
+        <div>
+          <h1>{entry.name}{entry.withdrawn && '（棄権）'}</h1>
+          <p className="muted">メンバー<span className="num">{members.length}</span>人</p>
+        </div>
       </div>
       {canEditMembers
         ? (
-          <form className="inline-form" onSubmit={(e) => { e.preventDefault(); void add(); }}>
+          <form className="inline-form card" onSubmit={(e) => { e.preventDefault(); void add(); }}>
             <Field label="追加する人の名前">
               {(p) => <input {...p} ref={input} type="text" required maxLength={30} autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} />}
             </Field>
@@ -78,8 +148,8 @@ export function TeamPage() {
           </form>
         )
         : <Notice><p>大会が終了したため、メンバーは変更できません。</p></Notice>}
-      {members.length === 0 && <p className="muted">メンバーはまだ登録されていません。</p>}
-      <ul className="rows">
+      {members.length === 0 && <div className="card empty"><Icon name="users" /><p>メンバーはまだ登録されていません。</p></div>}
+      <ul className="rows card">
         {members.map((m) => (
           <li key={m.id} className="row">
             <span className="row-main"><strong>{m.name}</strong></span>
@@ -92,6 +162,7 @@ export function TeamPage() {
           </li>
         ))}
       </ul>
+      {isAdmin && <TeamSettings entry={entry} />}
       {editing && (
         <RenameDialog
           title="名前を変更" label="名前" initial={editing.name} onClose={() => setEditing(null)}

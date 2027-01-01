@@ -6,11 +6,11 @@ import type { Goal, Match } from '../../../shared/types';
 import { api, errorMessage } from '../api';
 import { useTitle } from '../hooks';
 import { CourtLines, Dialog, Field, Icon, Notice, useAction, useFeedback } from '../ui';
-import { useTournamentContext } from './Tournament';
+import { useTournamentContext } from './context';
 
 export function MatchPage() {
   const { matchId } = useParams();
-  const { detail, refresh, nameOf, canEditScores } = useTournamentContext();
+  const { detail, refresh, nameOf, bibOf, canEditScores } = useTournamentContext();
   const { tournament, members, matches, goals } = detail;
   const match = matches.find((m) => m.id === matchId);
   const [scoring, setScoring] = useState<string | null>(null);
@@ -67,6 +67,7 @@ export function MatchPage() {
   const half = (entryId: string, value: number) => {
     const body = (
       <>
+        {bibOf(entryId)}
         <span className="half-team">{nameOf(entryId)}</span>
         <span className="half-score num">{value}</span>
         {editable && <span className="half-action"><Icon name="plus" />得点を追加</span>}
@@ -108,7 +109,7 @@ export function MatchPage() {
         </button>
       )}
 
-      <section className="stack-tight" aria-labelledby="goals">
+      <section className="stack-tight card" aria-labelledby="goals">
         <h2 id="goals">得点の記録</h2>
         {list.length === 0 && (
           <p className="muted">{editable ? '得点が入ったら、上のチームを押して追加してください。' : '得点はありません。'}</p>
@@ -116,6 +117,7 @@ export function MatchPage() {
         <ol className="rows">
           {list.map((g) => (
             <li key={g.id} className={`goal ${g.entryId === match.homeEntryId ? 'goal-home' : 'goal-away'}`}>
+              {bibOf(g.entryId)}
               <span className="row-main"><strong>{scorer(g)}</strong><span className="muted">{nameOf(g.entryId)}</span></span>
               {editable && (
                 <button type="button" className="btn-icon" disabled={pending} aria-label={`${nameOf(g.entryId)} ${scorer(g)}の得点を取り消す`} onClick={() => removeGoal(g)}>

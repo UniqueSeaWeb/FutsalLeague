@@ -1,20 +1,13 @@
-import { Link, NavLink, Outlet, useOutletContext, useParams } from 'react-router';
+import { useState } from 'react';
+import { Link, NavLink, Outlet, useLocation, useParams } from 'react-router';
 import { formatTime } from '../../../shared/date';
 import { scoreOf } from '../../../shared/standings';
-import type { Match, TournamentDetail } from '../../../shared/types';
+import type { Match } from '../../../shared/types';
 import { useIsAdmin } from '../api';
 import { useMyTeam, useTitle, useTournament } from '../hooks';
-import { Field, formatDate, Icon, LoadError, Loading, Notice, StatusTag } from '../ui';
-
-export interface TournamentContext {
-  detail: TournamentDetail;
-  refresh: () => Promise<void>;
-  isAdmin: boolean;
-  canEditMembers: boolean;
-  canEditScores: boolean;
-  nameOf: (entryId: string) => string;
-}
-export const useTournamentContext = () => useOutletContext<TournamentContext>();
+import { Bib, Field, formatDate, Icon, LoadError, Loading, Notice, StatusTag } from '../ui';
+import { AdminSchedule } from './AdminSchedule';
+import { useTournamentContext, type TournamentContext } from './context';
 
 export function TournamentLayout() {
   const { id = '' } = useParams();
@@ -42,13 +35,22 @@ function TournamentView({ id }: { id: string }) {
     canEditMembers: tournament.status !== 'finished' || isAdmin,
     canEditScores: tournament.status === 'active' || isAdmin,
     nameOf: (entryId) => names.get(entryId) ?? '不明なチーム',
+    bibOf: (entryId) => <Bib name={names.get(entryId) ?? '？'} index={entries.findIndex((e) => e.id === entryId)} />,
   };
+  const finished = detail.matches.filter((m) => m.finished).length;
   return (
     <>
       <div className="title-bar">
-        <p className="title-name">{tournament.name}</p>
-        <p className="title-meta"><StatusTag status={tournament.status} />{formatDate(tournament.heldOn)}</p>
-        {isAdmin && <Link className="title-admin" to={`/admin/t/${id}`}><Icon name="settings" />大会を管理する</Link>}
+        <div className="title-inner">
+          <p className="title-meta"><StatusTag status={tournament.status} />{formatDate(tournament.heldOn)}</p>
+          <p className="title-name">{tournament.name}</p>
+          {detail.matches.length > 0 && (
+            <div className="title-progress">
+              <progress aria-label="終了した試合" max={detail.matches.length} value={finished} />
+              <p><span className="num">{finished}</span> / <span className="num">{detail.matches.length}</span> 試合終了</p>
+            </div>
+          )}
+        </div>
       </div>
       <nav className="tabs" aria-label="大会メニュー">
         <ul>
@@ -56,9 +58,10 @@ function TournamentView({ id }: { id: string }) {
           <li><NavLink to={`/t/${id}/ranking`}><Icon name="trophy" />順位</NavLink></li>
           <li><NavLink to={`/t/${id}/scorers`}><Icon name="ball" />得点</NavLink></li>
           <li><NavLink to={`/t/${id}/teams`}><Icon name="users" />チーム</NavLink></li>
+          {isAdmin && <li><NavLink to={`/t/${id}/manage`}><Icon name="settings" />管理</NavLink></li>}
         </ul>
       </nav>
-      <div className="page stack">
+      <div className="page page-tabs stack">
         {error && <Notice kind="warn"><p>最新の情報を取得できていません。{error.message}</p></Notice>}
         <Outlet context={context} />
       </div>
@@ -67,28 +70,45 @@ function TournamentView({ id }: { id: string }) {
 }
 
 /** 対戦表の1試合 */
-export function MatchRow({ match, detail, nameOf, mine }: {
-  match: Match; detail: TournamentDetail; nameOf: (id: string) => string; mine: string;
-}) {
+function MatchCard({ match, mine }: { match: Match; mine: string }) {
+  const { detail, nameOf, bibOf } = useTournamentContext();
   const score = scoreOf(match, detail.goals);
   const started = match.finished || score.home + score.away > 0;
-  const cls = (id: string) => (id === mine ? 'team mine' : 'team');
+  const side = (id: string) => (
+    <span className={`team${id === mine ? ' mine' : ''}`}>{bibOf(id)}<span>{nameOf(id)}</span></span>
+  );
   return (
-    <Link className={`match-row${match.finished ? ' is-finished' : ''}`} to={`/t/${detail.tournament.id}/matches/${match.id}`}>
-      <span className="court-no">コート<span className="num">{match.court}</span></span>
-      <span className={`${cls(match.homeEntryId)} home`}>{nameOf(match.homeEntryId)}</span>
+    <Link
+      className={`match-card${match.finished ? ' is-finished' : started ? ' is-live' : ''}`}
+      to={`/t/${detail.tournament.id}/matches/${match.id}`}
+    >
+      <span className="match-head">
+        <span>コート<span className="num">{match.court}</span></span>
+        {started && <span className="match-state">{match.finished ? '確定' : '試合中'}</span>}
+      </span>
+      {side(match.homeEntryId)}
       <span className="score">
         {started
           ? <span className="num">{score.home}<span className="dash">-</span>{score.away}</span>
           : <span className="versus">対</span>}
       </span>
-      <span className={cls(match.awayEntryId)}>{nameOf(match.awayEntryId)}</span>
-      <span className="match-state">{match.finished ? '確定' : started ? '試合中' : ''}</span>
+      {side(match.awayEntryId)}
     </Link>
   );
 }
 
+/** 対戦表。管理者は同じ画面のまま編集に切り替えられる */
 export function MatchesPage() {
+  const { detail, isAdmin } = useTournamentContext();
+  const state = useLocation().state as { edit?: boolean } | null;
+  const [editing, setEditing] = useState(Boolean(state?.edit));
+  if (isAdmin && (editing || detail.matches.length === 0)) {
+    return <AdminSchedule onEdit={() => setEditing(true)} onClose={() => setEditing(false)} />;
+  }
+  return <MatchList onEdit={() => setEditing(true)} />;
+}
+
+function MatchList({ onEdit }: { onEdit: () => void }) {
   const { detail, nameOf, isAdmin } = useTournamentContext();
   const { tournament, entries, matches } = detail;
   useTitle(`対戦表 - ${tournament.name}`);
@@ -99,12 +119,11 @@ export function MatchesPage() {
     return (
       <>
         <h1>対戦表</h1>
-        <p>対戦表はまだありません。決まりしだい、ここに表示されます。</p>
-        <p>
-          {isAdmin
-            ? <Link to={`/admin/t/${tournament.id}/schedule`}>対戦表を作る</Link>
-            : tournament.status !== 'finished' && <Link to={`/t/${tournament.id}/teams`}>先にメンバーを登録する</Link>}
-        </p>
+        <div className="card empty">
+          <Icon name="calendar" />
+          <p>対戦表はまだありません。決まりしだい、ここに表示されます。</p>
+          {tournament.status !== 'finished' && <Link className="btn btn-primary" to={`/t/${tournament.id}/teams`}>先にメンバーを登録する</Link>}
+        </div>
       </>
     );
   }
@@ -112,13 +131,12 @@ export function MatchesPage() {
   const shown = mine ? matches.filter((m) => m.homeEntryId === mine || m.awayEntryId === mine) : matches;
   const next = mine ? shown.find((m) => !m.finished) : undefined;
   const times = [...new Set(shown.map((m) => m.startMin))];
-  const finished = matches.filter((m) => m.finished).length;
 
   return (
     <>
       <div className="section-head">
         <h1>対戦表</h1>
-        <p className="muted"><span className="num">{finished}</span> / <span className="num">{matches.length}</span> 試合終了</p>
+        {isAdmin && <button type="button" className="btn" onClick={onEdit}><Icon name="pencil" />対戦表を編集する</button>}
       </div>
       <Field label="自分のチーム">
         {(p) => (
@@ -130,10 +148,10 @@ export function MatchesPage() {
       </Field>
       {next && tournament.status !== 'finished' && (
         <p className="next-match">
-          <Icon name="clock" />
+          <span className="next-time num">{formatTime(next.startMin)}</span>
           <span>
-            次の試合は<strong><span className="num">{formatTime(next.startMin)}</span>、コート<span className="num">{next.court}</span></strong>
-            で{nameOf(next.homeEntryId === mine ? next.awayEntryId : next.homeEntryId)}と対戦
+            <strong>次の試合はコート<span className="num">{next.court}</span></strong>
+            <span>{nameOf(next.homeEntryId === mine ? next.awayEntryId : next.homeEntryId)}と対戦</span>
           </span>
         </p>
       )}
@@ -143,9 +161,7 @@ export function MatchesPage() {
           <li key={time}>
             <h2 className="num">{formatTime(time)}</h2>
             <ul>
-              {shown.filter((m) => m.startMin === time).map((m) => (
-                <li key={m.id}><MatchRow match={m} detail={detail} nameOf={nameOf} mine={mine} /></li>
-              ))}
+              {shown.filter((m) => m.startMin === time).map((m) => <li key={m.id}><MatchCard match={m} mine={mine} /></li>)}
             </ul>
           </li>
         ))}
