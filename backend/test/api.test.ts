@@ -55,6 +55,21 @@ beforeEach(async () => {
   token = (await call<{ token: string }>('POST', '/admin/login', { password: 'test-password' })).body.token;
 });
 
+describe('大会の作成', () => {
+  it('開催日は空でもよく、あとから設定・解除できる。時間とコート数の初期値が入る', async () => {
+    const { status, body } = await adm<{ id: string }>('POST', '/admin/tournaments', { name: '未定', heldOn: '', teams: [] });
+    expect(status).toBe(201);
+    expect((await detail(body.id)).tournament).toMatchObject({ heldOn: '', startMin: 1155, endMin: 1305, courts: 3 });
+    await adm('PATCH', `/admin/tournaments/${body.id}`, { heldOn: '2026-07-31' });
+    expect((await detail(body.id)).tournament.heldOn).toBe('2026-07-31');
+    await adm('PATCH', `/admin/tournaments/${body.id}`, { status: 'active' });
+    expect((await detail(body.id)).tournament.heldOn).toBe('2026-07-31');
+    await adm('PATCH', `/admin/tournaments/${body.id}`, { heldOn: '' });
+    expect((await detail(body.id)).tournament.heldOn).toBe('');
+    expect((await adm('POST', '/admin/tournaments', { name: '不正', heldOn: '2026-02-30', teams: [] })).status).toBe(400);
+  });
+});
+
 describe('管理者ログイン', () => {
   it('パスワードが違えば拒否し、10回失敗すると制限する', async () => {
     for (let i = 0; i < 10; i++) expect((await call('POST', '/admin/login', { password: 'x' })).status).toBe(401);

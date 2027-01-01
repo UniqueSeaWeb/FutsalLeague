@@ -82,6 +82,7 @@ export function Phrased({ text }: { text: string }) {
 }
 
 export function formatDate(value: string) {
+  if (!value) return <span>開催日未定</span>;
   const [y, m, d] = value.split('-').map(Number) as [number, number, number];
   const day = '日月火水木金土'[new Date(y, m - 1, d).getDay()];
   return <time dateTime={value}>{`${y}年${m}月${d}日（${day}）`}</time>;

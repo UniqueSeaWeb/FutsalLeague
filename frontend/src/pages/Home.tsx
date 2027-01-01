@@ -25,9 +25,9 @@ export function Home() {
   const order = { active: 0, preparing: 1, finished: 2 };
   const current = data
     .filter((t) => t.status !== 'finished')
-    .sort((a, b) => order[a.status] - order[b.status] || a.heldOn.localeCompare(b.heldOn));
+    .sort((a, b) => order[a.status] - order[b.status] || (a.heldOn || '9').localeCompare(b.heldOn || '9')); // 未定は最後
   const past = data.filter((t) => t.status === 'finished');
-  const years = [...new Set(past.map((t) => fiscalYear(t.heldOn)))].sort((a, b) => b - a);
+  const years = [...new Set(past.map((t) => fiscalYear(t.heldOn)))].sort((a, b) => (b ?? 0) - (a ?? 0)); // 未定は最後
   const shown = years.filter((y) => !year || String(y) === year);
 
   return (
@@ -77,7 +77,7 @@ export function Home() {
               {(p) => (
                 <select {...p} value={year} onChange={(e) => setYear(e.target.value)}>
                   <option value="">すべて</option>
-                  {years.map((y) => <option key={y} value={y}>{y}年度</option>)}
+                  {years.map((y) => <option key={y} value={String(y)}>{y ? `${y}年度` : '開催日未定'}</option>)}
                 </select>
               )}
             </Field>
@@ -86,7 +86,7 @@ export function Home() {
         {past.length === 0 && <div className="card empty"><Icon name="trophy" /><p>終了した大会はまだありません。</p></div>}
         {shown.map((y) => (
           <section key={y} className="year" aria-labelledby={`y-${y}`}>
-            <h3 id={`y-${y}`}><span className="num">{y}</span>年度</h3>
+            <h3 id={`y-${y}`}>{y ? <><span className="num">{y}</span>年度</> : '開催日未定'}</h3>
             <ul className="rows card">
               {past.filter((t) => fiscalYear(t.heldOn) === y).map((t) => (
                 <li key={t.id}>

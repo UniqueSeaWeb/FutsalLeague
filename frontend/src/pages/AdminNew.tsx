@@ -55,16 +55,11 @@ export function TeamPicker({ value, onChange, exclude = [] }: {
   );
 }
 
-const today = () => {
-  const d = new Date();
-  return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
-};
-
 export function AdminNew() {
   useTitle('新しい大会を作る');
   const navigate = useNavigate();
   const [name, setName] = useState('');
-  const [heldOn, setHeldOn] = useState(today);
+  const [heldOn, setHeldOn] = useState('');
   const [teams, setTeams] = useState<string[]>([]);
   const { run, pending } = useAction();
 
@@ -81,8 +76,8 @@ export function AdminNew() {
         <Field label="大会名">
           {(p) => <input {...p} type="text" required maxLength={50} autoComplete="off" placeholder="例：第1回 本社部フットサルリーグ" value={name} onChange={(e) => setName(e.target.value)} />}
         </Field>
-        <Field label="開催日">
-          {(p) => <input {...p} type="date" required value={heldOn} onChange={(e) => setHeldOn(e.target.value)} />}
+        <Field label="開催日（任意）" hint="空欄でも作成できます。あとから「管理」で設定できます。">
+          {(p) => <input {...p} type="date" value={heldOn} onChange={(e) => setHeldOn(e.target.value)} />}
         </Field>
       </form>
       <section className="stack card" aria-labelledby="teams">

@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
-import { formatTime, parseTime, toTimeValue } from '../../../shared/date';
+import { dateText, formatTime, parseTime, toTimeValue } from '../../../shared/date';
 import { createPlan, findConflicts, type Plan } from '../../../shared/schedule';
 import { scoreOf } from '../../../shared/standings';
-import type { Match, MatchInput, ScheduleInput } from '../../../shared/types';
+import type { Match, MatchInput, ScheduleInput, Tournament } from '../../../shared/types';
 import { api, errorMessage } from '../api';
 import { useTitle } from '../hooks';
 import { Dialog, Field, Icon, Name, Notice, useAction, useFeedback } from '../ui';
@@ -12,12 +12,11 @@ import { useTournamentContext } from './context';
 /** 空欄は「自動」 */
 const optional = (v: string) => (v === '' ? undefined : Number(v));
 
-/** 途中から組み直すときの開始時刻の初期値。当日なら次の5分刻み、それ以外は最初の未実施の試合 */
-function defaultRestart(heldOn: string, pendingMatches: Match[]): number {
+/** 途中から組み直すときの開始時刻の初期値。当日（開催日が未定なら開催中）は次の5分刻み、それ以外は最初の未実施の試合 */
+function defaultRestart({ heldOn, status, startMin }: Tournament, pendingMatches: Match[]): number {
   const now = new Date();
-  const todayText = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-');
-  if (heldOn === todayText) return Math.min(23 * 60, Math.ceil((now.getHours() * 60 + now.getMinutes() + 5) / 5) * 5);
-  return pendingMatches[0]?.startMin ?? 9 * 60;
+  if (heldOn ? heldOn === dateText(now) : status === 'active') return Math.min(23 * 60, Math.ceil((now.getHours() * 60 + now.getMinutes() + 5) / 5) * 5);
+  return pendingMatches[0]?.startMin ?? startMin;
 }
 
 /** 対戦表の編集。対戦表がまだないときは、保存後も編集を続けられるよう onEdit で編集中にする */
@@ -37,7 +36,7 @@ export function AdminSchedule({ onEdit, onClose }: { onEdit: () => void; onClose
   // 記録のある試合ができたら、最初からの作り直しは選べない
   const resume = hasRecords || resumeChoice;
   const [start, setStart] = useState(toTimeValue(tournament.startMin));
-  const [restart, setRestart] = useState(() => toTimeValue(defaultRestart(tournament.heldOn, matches.filter((m) => !recorded(m)))));
+  const [restart, setRestart] = useState(() => toTimeValue(defaultRestart(tournament, matches.filter((m) => !recorded(m)))));
   const [end, setEnd] = useState(toTimeValue(tournament.endMin));
   const [courts, setCourts] = useState(String(tournament.courts));
   const [matchMin, setMatchMin] = useState('');

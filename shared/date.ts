@@ -1,5 +1,6 @@
-/** 年度（4月始まり） */
-export function fiscalYear(heldOn: string): number {
+/** 年度（4月始まり）。開催日が未定なら null */
+export function fiscalYear(heldOn: string): number | null {
+  if (!heldOn) return null;
   const [year, month] = heldOn.split('-').map(Number) as [number, number];
   return month >= 4 ? year : year - 1;
 }
@@ -22,9 +23,14 @@ export function parseTime(value: string): number | null {
   return min < 24 * 60 && Number(m[2]) < 60 ? min : null;
 }
 
-/** 開催日の指定時刻（0時からの分）を過ぎたか。端末の時計で判断する */
+/** 端末の時計での日付（2026-07-31 の形） */
+export function dateText(d: Date): string {
+  return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
+}
+
+/** 開催日の指定時刻（0時からの分）を過ぎたか。端末の時計で判断し、開催日が未定なら今日とみなす */
 export function isPast(heldOn: string, min: number, now: Date): boolean {
-  const [y, m, d] = heldOn.split('-').map(Number) as [number, number, number];
+  const [y, m, d] = (heldOn || dateText(now)).split('-').map(Number) as [number, number, number];
   return now.getTime() >= new Date(y, m - 1, d, 0, min).getTime();
 }
 

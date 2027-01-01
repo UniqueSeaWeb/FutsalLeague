@@ -7,6 +7,7 @@ export interface Tournament {
   id: string;
   name: string;
   /** 開催日 YYYY-MM-DD */
+  /** 開催日。未定なら空文字 */
   heldOn: string;
   status: TournamentStatus;
   /** 以下は対戦表の設定。時刻は 0:00 からの経過分 */
@@ -64,6 +65,7 @@ export interface TournamentDetail {
 export interface TournamentSummary {
   id: string;
   name: string;
+  /** 開催日。未定なら空文字 */
   heldOn: string;
   status: TournamentStatus;
   entryCount: number;

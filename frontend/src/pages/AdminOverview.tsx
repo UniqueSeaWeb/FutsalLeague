@@ -88,7 +88,7 @@ export function AdminOverview() {
           void run(async () => { await api('PATCH', `/admin/tournaments/${tournament.id}`, { name, heldOn }, { retry: true }); await refresh(); }, '変更を保存しました');
         }}>
           <Field label="大会名">{(p) => <input {...p} type="text" required maxLength={50} autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} />}</Field>
-          <Field label="開催日">{(p) => <input {...p} type="date" required value={heldOn} onChange={(e) => setHeldOn(e.target.value)} />}</Field>
+          <Field label="開催日（任意）">{(p) => <input {...p} type="date" value={heldOn} onChange={(e) => setHeldOn(e.target.value)} />}</Field>
           <button type="submit" className="btn" disabled={pending || (name === tournament.name && heldOn === tournament.heldOn)}>変更を保存する</button>
         </form>
       </section>

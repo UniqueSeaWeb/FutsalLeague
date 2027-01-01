@@ -52,6 +52,10 @@ it('終了予定を過ぎたかを、開催日と時刻で判断する', () => {
   expect(isPast('2026-07-31', 19 * 60 + 21, at(31, 19, 20))).toBe(false);
   expect(isPast('2026-07-31', 19 * 60 + 21, at(31, 19, 21))).toBe(true);
   expect(isPast('2026-07-31', 19 * 60 + 21, at(30, 23, 0))).toBe(false);
+  // 開催日が未定なら今日とみなす
+  expect(isPast('', 19 * 60 + 21, at(31, 19, 20))).toBe(false);
+  expect(isPast('', 19 * 60 + 21, at(31, 19, 21))).toBe(true);
+  expect(fiscalYear('')).toBeNull();
 });
 
 it('年度は4月始まり', () => {

@@ -9,6 +9,8 @@ import { bump, refreshChampion } from './store';
 const MAX_ENTRIES = 30;
 const MAX_MATCHES = 500;
 const DAY = 24 * 60;
+/** 新しい大会の、対戦表を組むときの初期値 */
+const DEFAULTS = { startMin: 19 * 60 + 15, endMin: 21 * 60 + 45, courts: 3 };
 
 export const admin = new Hono<AppEnv>();
 
@@ -29,7 +31,9 @@ admin.post('/logout', async (c) => {
 
 // ---- 大会 ----
 
+/** 開催日。空なら未定として空文字で保存する */
 function heldOn(value: unknown): string {
+  if (value === undefined || value === null || value === '') return '';
   if (typeof value !== 'string' || !isValidDate(value)) throw fail(400, '開催日を正しく入力してください。');
   return value;
 }
@@ -68,7 +72,8 @@ admin.post('/tournaments', async (c) => {
   const date = heldOn(body.heldOn);
   const names = teamNames(body.teams);
   const db = c.env.DB;
-  const create = db.prepare('INSERT INTO tournaments (id, name, held_on) VALUES (?, ?, ?)').bind(tid, name, date);
+  const create = db.prepare('INSERT INTO tournaments (id, name, held_on, start_min, end_min, courts) VALUES (?, ?, ?, ?, ?, ?)')
+    .bind(tid, name, date, DEFAULTS.startMin, DEFAULTS.endMin, DEFAULTS.courts);
   await db.batch(names.length ? [create, insertEntries(db, tid, names)] : [create]);
   return c.json({ id: tid }, 201);
 });
