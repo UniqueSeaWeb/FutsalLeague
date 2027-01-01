@@ -6,7 +6,7 @@ import { scoreOf } from '../../../shared/standings';
 import type { Match, MatchInput, ScheduleInput, Tournament } from '../../../shared/types';
 import { api, errorMessage } from '../api';
 import { useTitle } from '../hooks';
-import { Dialog, Field, Icon, Name, Notice, useAction, useFeedback, type ToastKind } from '../ui';
+import { Dialog, Field, Icon, Name, Notice, useAction, useFeedback, TeamName, type ToastKind } from '../ui';
 import { CourtName, courtText } from './CourtName';
 import { useTournamentContext } from './context';
 
@@ -209,18 +209,23 @@ export function AdminSchedule({ onEdit, onClose }: { onEdit: () => void; onClose
             await api('POST', `/admin/tournaments/${tournament.id}/shift`, { minutes });
             await refresh();
           }, `これからの試合を${Math.abs(minutes)}分${minutes > 0 ? '遅らせました' : '早めました'}`)} />
-          <ul className="rows card">
+          <ul className="rows rows-2 card">
             {matches.map((m) => {
               const score = scoreOf(m, goals);
               const c = conflicts.get(m.id);
               return (
-                <li key={m.id} className={`row${c ? ' has-conflict' : ''}`}>
-                  <span className="row-time"><span className="num">{formatTime(m.startMin)}</span><span className="muted num">〜{formatTime(m.startMin + m.durationMin)}</span><span className="muted"><CourtName court={m.court} lines={2} /></span></span>
-                  <span className="row-main">
-                    <strong><Name text={nameOf(m.homeEntryId)} /> {recorded(m) ? <span className="num">{score.home}-{score.away}</span> : <span className="versus">対</span>} <Name text={nameOf(m.awayEntryId)} /></strong>
-                    {m.finished && <span className="muted">結果確定</span>}
-                    {c && <span className="conflict"><Icon name="alert" />{[c.team && '同じチームの試合', c.court && '同じコートの試合'].filter(Boolean).join('と')}が重なっています</span>}
+                <li key={m.id} className={`row edit-row${c ? ' has-conflict' : ''}`}>
+                  <span className="edit-meta">
+                    <span className="num">{formatTime(m.startMin)}〜{formatTime(m.startMin + m.durationMin)}</span>
+                    <span><CourtName court={m.court} /></span>
+                    {m.finished && <span>確定</span>}
                   </span>
+                  <strong className="edit-teams">
+                    <TeamName text={nameOf(m.homeEntryId)} />
+                    {recorded(m) ? <span className="num">{score.home}<span className="dash">-</span>{score.away}</span> : <span className="versus">対</span>}
+                    <TeamName text={nameOf(m.awayEntryId)} />
+                  </strong>
+                  {c && <span className="conflict"><Icon name="alert" />{[c.team && '同じチームの試合', c.court && '同じコートの試合'].filter(Boolean).join('と')}が重なっています</span>}
                   <button type="button" className="btn-icon" aria-label={`${formatTime(m.startMin)} ${nameOf(m.homeEntryId)} 対 ${nameOf(m.awayEntryId)}を編集`} onClick={() => setEditing(m)}><Icon name="pencil" /></button>
                 </li>
               );
@@ -257,7 +262,7 @@ function ShiftForm({ disabled, onShift }: { disabled: boolean; onShift: (minutes
   const value = Number(minutes);
   const valid = Number.isInteger(value) && value >= 1 && value <= 180;
   return (
-    <form className="inline-form card" onSubmit={(e) => { e.preventDefault(); void onShift(value); }}>
+    <form className="inline-form shift-form card" onSubmit={(e) => { e.preventDefault(); void onShift(value); }}>
       <Field label="これからの試合をずらす（分）">
         {(p) => <input {...p} type="number" inputMode="numeric" required min={1} max={180} value={minutes} onChange={(e) => setMinutes(e.target.value)} />}
       </Field>

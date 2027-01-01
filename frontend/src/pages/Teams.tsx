@@ -157,7 +157,7 @@ export function TeamPage() {
         )
         : <Notice><p>大会が終了したため、メンバーは変更できません。</p></Notice>}
       {members.length === 0 && <div className="card empty"><Icon name="users" /><p>メンバーはまだ登録されていません。</p></div>}
-      <ul className="rows card">
+      <ul className="rows rows-2 card">
         {members.map((m) => (
           <li key={m.id} className="row">
             <span className="row-main"><strong><Name text={m.name} /></strong></span>

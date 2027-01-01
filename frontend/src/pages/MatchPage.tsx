@@ -5,7 +5,7 @@ import { scoreOf } from '../../../shared/standings';
 import type { Goal, Match } from '../../../shared/types';
 import { api, errorMessage } from '../api';
 import { useTitle } from '../hooks';
-import { BackLink, CourtLines, Dialog, Field, Icon, Name, Notice, useAction, useFeedback } from '../ui';
+import { BackLink, CourtLines, Dialog, Field, Icon, Name, Notice, TeamName, useAction, useFeedback } from '../ui';
 import { CourtName } from './CourtName';
 import { useTournamentContext } from './context';
 
@@ -69,7 +69,7 @@ export function MatchPage() {
   const half = (entryId: string, value: number) => {
     const body = (
       <>
-        <span className={`half-team${entryId === mine ? ' mine' : ''}`}><Name text={nameOf(entryId)} lines={2} /></span>
+        <span className={`half-team${entryId === mine ? ' mine' : ''}`}><TeamName text={nameOf(entryId)} /></span>
         <span className="half-score num">{value}</span>
         {editable && <span className="half-action"><Icon name="plus" />得点を追加</span>}
       </>
@@ -125,7 +125,7 @@ export function MatchPage() {
           <div className="goal-lists">
             {[match.homeEntryId, match.awayEntryId].map((entryId) => (
               <div key={entryId}>
-                <h3><Name text={nameOf(entryId)} lines={2} /></h3>
+                <h3><TeamName text={nameOf(entryId)} /></h3>
                 <ol>
                   {list.filter((g) => g.entryId === entryId).map((g) => {
                     const row = <Name text={scorer(g)} lines={2} />;
@@ -190,7 +190,7 @@ function GoalDialog({ match, entryId, goal, onRemove, onClose }: {
         {members.length > 0 && (
           <ul className="scorer-list">
             {members.map((m) => (
-              <li key={m.id}><button type="button" className="btn" disabled={busy} aria-pressed={goal && goal.memberId === m.id} onClick={() => record(m.id)}><Name text={m.name} lines={2} /></button></li>
+              <li key={m.id}><button type="button" className="btn" disabled={busy} aria-pressed={goal && goal.memberId === m.id} onClick={() => record(m.id)}><TeamName text={m.name} /></button></li>
             ))}
           </ul>
         )}
@@ -213,8 +213,8 @@ function GoalDialog({ match, entryId, goal, onRemove, onClose }: {
           <button type="submit" className="btn" disabled={busy}>この人{goal ? 'に変更' : 'で記録'}</button>
         </form>
         <div className="other-goals">
-          <button type="button" className="btn" disabled={busy} aria-pressed={goal?.ownGoal} onClick={() => record(null, true)}>相手のオウンゴール</button>
-          <button type="button" className="btn" disabled={busy} aria-pressed={goal && !goal.ownGoal && !goal.memberId} onClick={() => record(null)}>得点者を記録しない</button>
+          <button type="button" className="btn" disabled={busy} aria-pressed={goal?.ownGoal} onClick={() => record(null, true)}><Name text="相手のオウンゴール" lines={2} /></button>
+          <button type="button" className="btn" disabled={busy} aria-pressed={goal && !goal.ownGoal && !goal.memberId} onClick={() => record(null)}><Name text="得点者を記録しない" lines={2} /></button>
         </div>
         {goal && <button type="button" className="btn btn-danger" disabled={busy} onClick={() => onRemove(goal)}><Icon name="trash" />この得点を取り消す</button>}
       </div>

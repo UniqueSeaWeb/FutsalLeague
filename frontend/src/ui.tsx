@@ -96,7 +96,7 @@ export function Name({ text, lines = 1 }: { text: string; lines?: 1 | 2 }) {
   return <span className="name-2" title={text}>{splitPhrases(text).map((p, i) => <Fragment key={i}>{i > 0 && <wbr />}{p}</Fragment>)}</span>;
 }
 
-/** 幅の狭い場所のチーム名。収まらないときは末尾を残して前半を「…」で省略し、名前の似たチームを見分けられるようにする */
+/** 幅の狭い場所のチーム名と、得点者を選ぶボタンの名前。収まらないときは末尾を残して前半を「…」で省略し、名前の似たチームを見分けられるようにする */
 export function TeamName({ text }: { text: string }) {
   const [head, tail] = splitEnds(text);
   return <span className="name-ends" title={text}><span>{head}</span>{tail && <span>{tail}</span>}</span>;
