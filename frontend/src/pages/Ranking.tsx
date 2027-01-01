@@ -2,6 +2,7 @@ import { scorerStandings, teamStandings } from '../../../shared/standings';
 import { useMyTeam, useTitle } from '../hooks';
 import { Icon, Name } from '../ui';
 import { useTournamentContext } from './context';
+import { UnconfirmedMatches } from './UnconfirmedMatches';
 
 const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
 
@@ -23,6 +24,7 @@ export function RankingPage() {
         <h1 id="team-ranking">チームランキング</h1>
         <p className="muted">{final ? '最終結果' : <><span className="num">{finished}</span> / <span className="num">{detail.matches.length}</span> 試合終了時点</>}</p>
       </div>
+      <UnconfirmedMatches />
       {champions.length > 0 && (
         <p className="winner"><Icon name="trophy" /><span>優勝<strong><Name text={champions.map((r) => r.entry.name).join('、')} lines={2} /></strong></span></p>
       )}
