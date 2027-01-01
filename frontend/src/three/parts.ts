@@ -82,7 +82,7 @@ export function court() {
   return floor;
 }
 
-/** 五角形12枚と六角形20枚のボール。球の各点がどの面に属するかを計算して模様にする */
+/** 黒の正五角形12枚と白の正六角形20枚のボール。球の各点がどの面に属するかを計算して模様にする */
 export function ball(radius: number) {
   const p = (1 + Math.sqrt(5)) / 2;
   const faces: { n: Vector3; d: number; five: boolean }[] = [];
@@ -90,11 +90,11 @@ export function ball(radius: number) {
   for (const a of [-1, 1]) {
     for (const b of [-1, 1]) {
       for (const v of [[0, a, b * p], [a, b * p, 0], [b * p, 0, a]] as [number, number, number][]) add(...v, true);
-      for (const v of [[0, a / p, b * p], [a / p, b * p, 0], [b * p, 0, a / p]] as [number, number, number][]) add(...v, false);
+      for (const v of [[a / p, 0, b * p], [0, b * p, a / p], [b * p, a / p, 0]] as [number, number, number][]) add(...v, false);
       for (const c of [-1, 1]) add(a, b, c, false);
     }
   }
-  const [w, h] = [512, 256];
+  const [w, h] = [768, 384];
   const map = texture(w, h, (g) => {
     const image = g.createImageData(w, h);
     for (let y = 0; y < h; y++) {
@@ -107,8 +107,9 @@ export function ball(radius: number) {
           const s = (f.n.x * vx + f.n.y * vy + f.n.z * vz) / f.d;
           if (s > first) [second, first, five] = [first, s, f.five]; else if (s > second) second = s;
         }
-        const seam = first - second < 0.008;
-        image.data.set(five ? [0, 61, 52, 255] : seam ? [148, 170, 166, 255] : [255, 255, 255, 255], (y * w + x) * 4);
+        const edge = Math.min(1, (first - second) / 0.006); // 面の境目で0
+        const tone = five ? 128 - 112 * edge : 128 + 127 * edge;
+        image.data.set([tone, tone, tone, 255], (y * w + x) * 4);
       }
     }
     g.putImageData(image, 0, 0);

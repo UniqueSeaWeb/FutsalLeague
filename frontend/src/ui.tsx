@@ -12,7 +12,6 @@ import { splitPhrases } from './phrases';
 const ICONS = {
   calendar: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
   trophy: 'M7 4h10v6a5 5 0 0 1-10 0zM7 6H3v1a4 4 0 0 0 4 4M17 6h4v1a4 4 0 0 1-4 4M12 15v3M8 21h8M10 18h4v3h-4z',
-  ball: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8l3.8 2.8-1.4 4.4H9.6l-1.4-4.4zM12 3v5M15.8 10.8l4.8-1.6M14.4 15.2l2.9 4M9.6 15.2l-2.9 4M8.2 10.8L3.4 9.2',
   users: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M15.5 4.3a3.5 3.5 0 0 1 0 6.4M17.5 14.4c2.4.8 4 2.9 4 5.6',
   plus: 'M12 5v14M5 12h14',
   close: 'M6 6l12 12M18 6L6 18',
@@ -31,9 +30,21 @@ const ICONS = {
   settings: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4',
   logout: 'M10 4H5v16h5M14 8l4 4-4 4M18 12H9',
 } as const;
-export type IconName = keyof typeof ICONS;
+export type IconName = keyof typeof ICONS | 'ball';
+
+/** 黒の正五角形と白の正六角形でできたボールを、五角形の正面から見た図 */
+function Ball() {
+  return (
+    <svg className="icon icon-ball" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 5.8v3.1M17.9 10.1l-3 .9M15.6 17l-1.8-2.5M8.4 17l1.8-2.5M6.1 10.1l3 .9M9.1 4.9L6.1 7M14.9 4.9l3 2.1M19.7 12.6L18.6 16M13.8 19.5h-3.6M5.4 16l-1.1-3.4" />
+      <path className="pentagon" d="M12 8.9L9.1 11l1.1 3.5h3.6l1.1-3.5zM9.1 4.9l2.9.9 2.9-.9-1.1-1.6h-3.6zM17.9 7v3.1l1.8 2.5 1.1-1.6-1.1-3.4zM18.6 16l-3 1-1.8 2.5 1.8.6 3-2.1zM10.2 19.5L8.4 17l-3-1v2l3 2.1zM4.3 12.6l1.8-2.5V7l-1.8.6L3.2 11z" />
+    </svg>
+  );
+}
 
 export function Icon({ name }: { name: IconName }) {
+  if (name === 'ball') return <Ball />;
   return (
     <svg className="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
       <path d={ICONS[name]} />
