@@ -38,6 +38,7 @@ ul, ol { list-style: none; padding: 0; }
 button, input, select { font: inherit; color: inherit; }
 a { color: var(--teal); text-underline-offset: 4px; }
 h1, .hero h2, .winner strong, .team, .half-team, .step-name, .title-name, .row-main strong, tbody th { word-break: auto-phrase; text-wrap: balance; }
+.phrase { display: inline-block; max-width: 100%; }
 h1 { font-size: 28px; line-height: 40px; font-weight: 800; }
 h2 { font-size: 20px; line-height: 32px; font-weight: 700; }
 h3 { font-size: 18px; line-height: 24px; font-weight: 700; }

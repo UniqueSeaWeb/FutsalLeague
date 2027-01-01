@@ -4,7 +4,7 @@ import { fiscalYear } from '../../../shared/date';
 import type { TournamentSummary } from '../../../shared/types';
 import { useIsAdmin } from '../api';
 import { useLoad, useTitle } from '../hooks';
-import { CourtLines, Field, formatDate, Icon, LoadError, Loading, StatusTag } from '../ui';
+import { CourtLines, Field, formatDate, Icon, LoadError, Loading, Phrased, StatusTag } from '../ui';
 
 export function Home() {
   useTitle();
@@ -37,7 +37,7 @@ export function Home() {
           <section key={t.id} className="hero" aria-labelledby={`t-${t.id}`}>
             <div className="hero-inner">
               <p className="hero-meta"><StatusTag status={t.status} />{formatDate(t.heldOn)}<span>{t.entryCount}チーム</span></p>
-              <h2 id={`t-${t.id}`}>{t.name}</h2>
+              <h2 id={`t-${t.id}`}><Phrased text={t.name} /></h2>
               <div className="hero-links">
                 <Link className="btn btn-dark" to={`/t/${t.id}`}>対戦表を見る</Link>
                 {t.status === 'active'
@@ -91,7 +91,7 @@ export function Home() {
                 <li key={t.id}>
                   <Link className="row-link" to={`/t/${t.id}/ranking`}>
                     <span className="row-main">
-                      <strong>{t.name}</strong>
+                      <strong><Phrased text={t.name} /></strong>
                       <span className="muted">{formatDate(t.heldOn)}</span>
                       {t.champion && <span className="champion"><Icon name="trophy" />優勝 {t.champion}</span>}
                     </span>

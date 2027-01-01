@@ -5,7 +5,7 @@ import { scoreOf } from '../../../shared/standings';
 import type { Match } from '../../../shared/types';
 import { useIsAdmin } from '../api';
 import { useMyTeam, useTitle, useTournament } from '../hooks';
-import { Bib, Field, formatDate, Icon, LoadError, Loading, Notice, StatusTag } from '../ui';
+import { Bib, Field, formatDate, Icon, LoadError, Loading, Notice, Phrased, StatusTag } from '../ui';
 import { AdminSchedule } from './AdminSchedule';
 import { useTournamentContext, type TournamentContext } from './context';
 
@@ -43,7 +43,7 @@ function TournamentView({ id }: { id: string }) {
       <div className="title-bar">
         <div className="title-inner">
           <p className="title-meta"><StatusTag status={tournament.status} />{formatDate(tournament.heldOn)}</p>
-          <p className="title-name">{tournament.name}</p>
+          <p className="title-name"><Phrased text={tournament.name} /></p>
           {detail.matches.length > 0 && (
             <div className="title-progress">
               <progress aria-label="終了した試合" max={detail.matches.length} value={finished} />

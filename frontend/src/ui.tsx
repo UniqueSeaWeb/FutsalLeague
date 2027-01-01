@@ -4,6 +4,7 @@ import {
 } from 'react';
 import type { TournamentStatus } from '../../shared/types';
 import { errorMessage } from './api';
+import { splitPhrases } from './phrases';
 
 // ---- アイコン（24×24 の線画） ----
 
@@ -76,6 +77,11 @@ const STATUS_LABEL: Record<TournamentStatus, string> = { preparing: '準備中',
 export const StatusTag = ({ status }: { status: TournamentStatus }) => (
   <span className={`tag tag-${status}`}>{STATUS_LABEL[status]}</span>
 );
+
+/** まとまりの途中で改行しない見出し */
+export function Phrased({ text }: { text: string }) {
+  return splitPhrases(text).map((p, i) => (p.trim() ? <span key={i} className="phrase">{p}</span> : ' '));
+}
 
 export function formatDate(value: string) {
   const [y, m, d] = value.split('-').map(Number) as [number, number, number];
