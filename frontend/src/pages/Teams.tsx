@@ -234,7 +234,7 @@ export function RenameDialog({ title, label, initial, hint, onSave, onClose }: {
       >
         <div className="dialog-body stack">
           <Field label={label} error={error} {...(hint && { hint })}>
-            {(p) => <input {...p} type="text" required maxLength={30} autoComplete="off" autoFocus value={name} onChange={(e) => { setName(e.target.value); setError(''); }} />}
+            {(p) => <input {...p} type="text" required maxLength={30} autoComplete="off" data-autofocus value={name} onChange={(e) => { setName(e.target.value); setError(''); }} />}
           </Field>
         </div>
         <div className="actions">

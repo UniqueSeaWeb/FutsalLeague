@@ -5,7 +5,7 @@
  *   緑の塗り     … 押してほしいボタン、選んだもの（タブ・選択肢）、試合中、スコアボード
  *   黄色         … マイチームの印、優勝、いちばん押してほしいボタンの矢印。薄い黄色は、マイチームの行と確認してほしいこと
  * ボタンは、押してほしい度合いの高い順に4段階。並べるときは差をつけ、btn-primary は2つ並べない。
- *   btn-plus    … 流れを締めくくる操作（結果の確定・対戦表の保存・大会の作成）と、トップの入口。1画面に1つ
+ *   btn-plus    … 流れを締めくくる操作（結果の確定・対戦表の保存・大会の作成）。1画面に1つ
  *   btn-primary … 画面を進める操作
  *   btn         … それより控えめな操作と、優劣のない操作
  *   btn-text    … いちばん控えめな操作。取り消しや変更など。削除は赤い btn-danger（確認のダイアログでは btn-delete）
@@ -13,7 +13,7 @@
  * トーストの地色だけは、別にいただいたトーストの見本の色。
  * 余白はすべて8pxの倍数。
  * :hover は (hover: hover) の中だけに書く。タッチでは、押したあとに色が残って見えるため。
- * 丸いものは押せる、四角いものは読む。面は影で浮かせず、線で区切る。
+ * 丸いものは押せる、四角いものは読む。面は影で浮かせず、線で区切る（プルダウンだけは、見本どおり影を付ける）。
  */
 :root {
   --floor: #008673;       /* primary */
@@ -102,7 +102,7 @@ h1, h2, h3, h4, .score, .confirm-score { color: var(--ink); }
 .stack, .stack-tight { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
 .stack-tight { gap: 16px; }
 .section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
-.section-head .field { min-width: 128px; }
+.section-head .field { width: 208px; }
 .card { padding: 24px 16px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
 .empty { display: grid; justify-items: center; gap: 16px; padding-block: 40px; text-align: center; color: var(--ink-soft); }
 .empty > .icon { width: 64px; height: 64px; padding: 16px; border-radius: 50%; background: var(--floor-pale); color: var(--teal); }
@@ -116,7 +116,6 @@ h1, h2, h3, h4, .score, .confirm-score { color: var(--ink); }
 
 /* ---- 大会の看板 ---- */
 .hero { position: relative; isolation: isolate; overflow: hidden; background: linear-gradient(var(--ink), var(--floor) 72%); color: #fff; }
-/* 看板の上の主なボタン。緑の地では緑が沈むので、ここだけ黄色にする */
 .hero + .hero { border-top: 8px solid var(--gym); }
 .hero-inner { display: grid; gap: 16px; max-width: var(--width); margin-inline: auto; padding: 48px var(--right) 0 var(--left); }
 .hero h2 { font-size: clamp(32px, 9vw, 56px); line-height: 1.25; font-weight: 900; }
@@ -140,13 +139,7 @@ h1, h2, h3, h4, .score, .confirm-score { color: var(--ink); }
   .floor-stadium { height: 400px; }
   .floor .court-lines { width: 960px; height: 400px; margin-left: -480px; }
 }
-.page-create { padding-block: 24px 0; }
-.create-link { display: flex; align-items: center; gap: 16px; padding: 16px 24px 16px 16px; border: 1px solid var(--line); border-radius: 48px; background: #fff; color: inherit; text-decoration: none; }
-.create-link > .icon { width: 56px; height: 56px; padding: 16px; border-radius: 50%; background: var(--teal); color: #fff; }
-.create-link strong, .create-link span span { display: block; }
-.create-link strong { font-size: 18px; }
-.create-link span span { font-size: 14px; color: var(--ink-soft); }
-@media (hover: hover) { .create-link:hover { background: var(--floor-pale); } }
+.page-create { display: grid; justify-items: start; gap: 16px; padding-block: 24px 0; }
 
 /* ---- 大会の見出し ---- */
 .title-bar { border-bottom: 1px solid var(--line); background: #fff; }
@@ -187,6 +180,7 @@ progress::-moz-progress-bar { border-radius: 4px; background: var(--teal); }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 8px 24px; border: 0; border-radius: 24px; background: #fff; box-shadow: inset 0 0 0 3px currentColor; color: var(--teal); font-weight: 700; line-height: 24px; text-decoration: none; cursor: pointer; }
 .btn:has(> .icon:first-child) { padding-left: 16px; }
 .btn-primary, .btn-plus { background: var(--teal); box-shadow: none; color: #fff; }
+.btn-next:has(> .icon:first-child) { padding: 8px 16px 8px 24px; } /* アイコンが後ろに付くボタン */
 .btn-plus { position: relative; padding: 8px 56px 8px 32px; }
 .btn-plus > .icon { position: absolute; top: calc(50% - 16px); right: 8px; width: 32px; height: 32px; padding: 4px; border-radius: 50%; background: var(--accent); color: var(--text); }
 .btn-text, .btn-danger { justify-self: start; padding: 8px 0; border-radius: 8px; background: none; box-shadow: none; color: var(--link); }
@@ -211,36 +205,54 @@ progress::-moz-progress-bar { border-radius: 4px; background: var(--teal); }
 .btn-icon:disabled { background: none; color: var(--on-disabled); cursor: not-allowed; }
 .button-row { display: flex; flex-wrap: wrap; gap: 8px; }
 @media (prefers-reduced-motion: no-preference) {
-  .btn, .account, .create-link { transition: scale .12s, background-color .12s; }
+  .btn, .account { transition: scale .12s, background-color .12s; }
   :is(.match-card, .row-link, .team-card, .next-match, .unconfirmed a, .tabs a, .btn-icon):active { opacity: .6; }
-  :is(.btn, .account, .create-link):active:not(:disabled) { scale: .97; }
+  :is(.btn, .account):active:not(:disabled) { scale: .97; }
 }
 
 /* 列は minmax(0, 1fr) にする。省くと、iPhoneの日付・時刻欄の固有の幅で列が画面より広がる */
 .field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; align-content: start; min-width: 0; }
 .field label, legend { font-size: 14px; line-height: 24px; font-weight: 700; }
-.field input, .field select { display: block; width: 100%; min-width: 0; max-width: 100%; height: 56px; padding: 0 16px; border: 2px solid var(--teal); border-radius: 8px; background: #fff; text-overflow: ellipsis; }
+.field input, .field select { display: block; width: 100%; min-width: 0; max-width: 100%; height: 56px; padding: 0 16px; border: 1px solid transparent; border-radius: 16px; background: var(--gym); text-overflow: ellipsis; }
 .field input { -webkit-appearance: none; appearance: none; }
 .field input[type='number'] { appearance: textfield; }
 /* iOS Safariは、flexでないと日付・時刻の文字が上に寄る（touch-calloutはiOSだけが対応） */
 @supports (-webkit-touch-callout: none) {
-  .field input:is([type='date'], [type='time']) { display: flex; align-items: center; line-height: 52px; }
+  .field input:is([type='date'], [type='time']) { display: flex; align-items: center; line-height: 54px; }
 }
 .field input::-webkit-date-and-time-value { text-align: left; }
 .date-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .date-row .btn { flex: none; }
 .date-input { position: relative; flex: 1 1 176px; min-width: 0; }
-.date-input span { position: absolute; inset: 0 auto 0 18px; display: flex; align-items: center; color: var(--ink-soft); pointer-events: none; }
+.date-input span { position: absolute; inset: 0 auto 0 17px; display: flex; align-items: center; color: var(--ink-soft); pointer-events: none; }
 .date-input.is-empty input:not(:focus) { color: transparent; }
 .date-input input:focus + span { display: none; }
 @media (forced-colors: active) { .date-input span { display: none; } }
-.field select { padding-right: 48px; -webkit-appearance: none; appearance: none; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23008673' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 16px center / 24px; }
-.field :is(input, select):focus-visible { border-color: var(--teal); outline: 4px solid var(--accent-soft); outline-offset: 0; box-shadow: none; }
-.field :is(input, select):disabled { background-color: #f0f0f0; color: var(--ink-soft); }
+.field select { padding-right: 48px; -webkit-appearance: none; appearance: none; background: var(--gym) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23008673' stroke='%23008673' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M8 10.5h8l-4 4z'/%3E%3C/svg%3E") no-repeat right 16px center / 24px; }
+.field :is(input, select):focus { border-color: var(--teal); outline: none; box-shadow: none; }
+.field :is(input, select):disabled { background-color: var(--disabled); color: var(--ink-soft); opacity: 1; }
 .field input::placeholder { color: var(--ink-soft); }
-.hint { font-size: 14px; line-height: 24px; color: var(--ink-soft); }
-.field-error { display: flex; gap: 8px; font-size: 14px; line-height: 24px; font-weight: 700; color: var(--danger); }
-.field [aria-invalid] { border-color: var(--danger); }
+.hint { font-size: 12px; line-height: 16px; color: var(--ink-soft); }
+.field-error { display: flex; justify-self: start; gap: 8px; padding: 8px 16px 8px 8px; border-radius: 16px; background: #fae5e4; font-size: 14px; line-height: 24px; font-weight: 700; }
+.field-error .icon { padding: 4px; border-radius: 50%; background: var(--danger); color: #fff; stroke-width: 4; }
+.field [aria-invalid], .field [aria-invalid]:focus { border-color: var(--danger); }
+/* 画面の内容を切り替えるプルダウン。入力欄の select と違い、一覧も見本の形にする。
+   未対応の環境では、一覧だけが端末の標準のものになる */
+.field .pulldown { padding: 0 48px 0 24px; border: 2px solid var(--teal); background-color: #fff; background-position: right 24px center; box-shadow: 0 4px 8px rgb(0 0 0 / .1); color: var(--teal); font-weight: 700; cursor: pointer; }
+.field .pulldown:focus { border-color: var(--teal); box-shadow: 0 4px 8px rgb(0 0 0 / .1); }
+.field .pulldown:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+@supports (appearance: base-select) {
+  .field .pulldown, .pulldown::picker(select) { appearance: base-select; }
+  .field .pulldown { display: flex; align-items: center; justify-content: space-between; padding-right: 24px; background-image: none; }
+  .pulldown::picker-icon { content: ''; width: 24px; height: 24px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23008673' stroke='%23008673' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M8 10.5h8l-4 4z'/%3E%3C/svg%3E") center / 24px; }
+  .pulldown:open::picker-icon { rotate: 180deg; }
+  .pulldown::picker(select) { min-width: 90%; min-width: calc(anchor-size(self-inline) * .9); max-width: 264px; margin-block: 8px; padding: 24px; border: 0; border-radius: 24px; background: #fff; box-shadow: 0 4px 16px rgb(0 0 0 / .16); }
+  .pulldown option { display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 0; border-bottom: 1px solid #f0f0f0; color: var(--text); font-weight: 400; cursor: pointer; }
+  .pulldown option:checked { font-weight: 700; }
+  .pulldown option::checkmark { content: ''; flex: none; width: 24px; height: 24px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232e2e2e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 24px; }
+  .pulldown option:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; box-shadow: none; }
+  @media (hover: hover) { .pulldown option:hover { background: var(--floor-pale); } }
+}
 .password { position: relative; }
 .password input { padding-right: 56px; }
 .password .btn-icon { position: absolute; top: 4px; right: 4px; }
@@ -552,7 +564,7 @@ tr > :last-child { padding-right: 16px; }
 .steps .row-main strong { line-height: 24px; }
 .steps .btn { flex: none; }
 .current-label { display: flex; align-items: center; gap: 8px; color: var(--teal-dark); font-weight: 700; }
-.url { padding: 16px; border-radius: 8px; background: var(--gym); font-size: 14px; line-height: 24px; word-break: break-all; }
+.url { padding: 16px; border: 1px solid var(--line); border-radius: 8px; font-size: 14px; line-height: 24px; word-break: break-all; }
 .draft { padding-top: 24px; border-top: 1px solid var(--line); }
 .facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .facts > div { padding: 16px; border-radius: 8px; background: var(--gym); }
@@ -573,6 +585,9 @@ dialog::backdrop { background: rgb(0 61 52 / .9); overflow: hidden; overscroll-b
 /* 角にかかる丸いボタン。見た目は40px、押せる範囲は48px */
 .dialog-close { position: absolute; top: -24px; right: -16px; z-index: 1; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--text); cursor: pointer; }
 .dialog-close .icon { width: 40px; height: 40px; padding: 4px; border-radius: 50%; background: var(--accent); stroke-width: 2.5; }
+/* 枠は、押せる範囲ではなく見えている丸に沿わせる */
+.dialog-close:focus-visible { outline: none; box-shadow: none; }
+.dialog-close:focus-visible .icon { outline: 3px solid var(--ink); outline-offset: 2px; box-shadow: 0 0 0 2px #fff; }
 @media (hover: hover) { .dialog-close:hover .icon { background: var(--accent-soft); } }
 .dialog-panel > h1 { color: var(--ink); padding: 32px 24px 16px; font-size: 22px; line-height: 32px; }
 .draft-teams { min-width: 0; }

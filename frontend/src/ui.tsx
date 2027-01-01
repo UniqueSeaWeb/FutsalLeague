@@ -149,7 +149,7 @@ export function Field({ label, hint, error, children }: {
     <div className="field">
       <label htmlFor={id}>{label}</label>
       {children({ id, ...(described && { 'aria-describedby': described }), ...(error && { 'aria-invalid': true as const }) })}
-      {error && <p className="field-error" id={`${id}-error`} role="alert"><Icon name="alert" />{error}</p>}
+      {error && <p className="field-error" id={`${id}-error`} role="alert"><Icon name="exclaim" />{error}</p>}
       {hint && <p className="hint" id={`${id}-hint`}>{hint}</p>}
     </div>
   );
@@ -183,6 +183,8 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
   useLayoutEffect(() => {
     const dialog = ref.current!;
     dialog.showModal();
+    // 何もしないと先頭の「閉じる」に移り、iPhoneでも枠が付いてしまう。入力欄があればそこへ、なければ見出しへ移す
+    (dialog.querySelector<HTMLElement>('[data-autofocus]') ?? dialog.querySelector('h1'))?.focus();
     // iPhoneは、CSSで止めても指の動きが後ろの画面に伝わることがあるので、ダイアログの中身を動かす操作だけ通す。
     // キーボードを出しているときと拡大しているときは、隠れた部分を見られるように止めない
     const stop = (e: TouchEvent) => {
@@ -203,7 +205,7 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
     >
       <button type="button" className="dialog-close" aria-label="閉じる" onClick={onClose}><Icon name="close" /></button>
       <div className="dialog-panel">
-        <h1 id={titleId}><Name text={title} lines={2} /></h1>
+        <h1 id={titleId} tabIndex={-1}><Name text={title} lines={2} /></h1>
         {children}
       </div>
     </dialog>
@@ -278,7 +280,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
         <Dialog title={asking.title} onClose={() => answer(false)}>
           <div className="dialog-body">{asking.body}</div>
           <div className="actions">
-            <button type="button" className="btn" autoFocus onClick={() => answer(false)}>やめる</button>
+            <button type="button" className="btn" onClick={() => answer(false)}>やめる</button>
             <button type="button" className={asking.danger ? 'btn btn-delete' : 'btn btn-primary'} onClick={() => answer(true)}>
               {asking.action}
             </button>

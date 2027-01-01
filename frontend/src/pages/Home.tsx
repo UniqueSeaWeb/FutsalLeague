@@ -40,7 +40,7 @@ export function Home() {
               <p className="hero-meta"><StatusTag status={t.status} />{formatDate(t.heldOn)}<span>{t.entryCount}チーム</span></p>
               <h2 id={`t-${t.id}`}><Phrased text={t.name} /></h2>
               <div className="hero-links">
-                <Link className="btn btn-plus" to={`/t/${t.id}`}>対戦表を見る<Icon name="arrow" /></Link>
+                <Link className="btn btn-primary btn-next" to={`/t/${t.id}`}>対戦表を見る<Icon name="arrow" /></Link>
                 {t.status === 'active'
                   ? <Link className="btn btn-text" to={`/t/${t.id}/ranking`}>順位を見る<Icon name="arrow" /></Link>
                   : <Link className="btn btn-text" to={`/t/${t.id}/teams`}>メンバーを登録する<Icon name="arrow" /></Link>}
@@ -62,10 +62,8 @@ export function Home() {
 
       {isAdmin && (
         <div className="page page-create">
-          <Link className="create-link" to="/new">
-            <Icon name="plus" />
-            <span><strong>新しい大会を作る</strong><span>チームを選んで、対戦表を自動で組みます</span></span>
-          </Link>
+          <p>チームを選んで、対戦表を自動で組みます。</p>
+          <Link className="btn btn-primary" to="/new"><Icon name="plus" />新しい大会を作る</Link>
         </div>
       )}
 
@@ -75,7 +73,7 @@ export function Home() {
           {years.length > 1 && (
             <Field label="年度">
               {(p) => (
-                <select {...p} value={year} onChange={(e) => setYear(e.target.value)}>
+                <select {...p} className="pulldown" value={year} onChange={(e) => setYear(e.target.value)}>
                   <option value="">すべて</option>
                   {years.map((y) => <option key={y} value={String(y)}>{y ? `${y}年度` : '開催日未定'}</option>)}
                 </select>
