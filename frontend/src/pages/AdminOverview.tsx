@@ -23,7 +23,7 @@ export function AdminOverview() {
   const [name, setName] = useState(tournament.name);
   const [heldOn, setHeldOn] = useState(tournament.heldOn);
   const unfinished = matches.filter((m) => !m.finished).length;
-  const url = `${location.origin}${location.pathname}#/t/${tournament.id}`;
+  const url = new URL('.', location.href).href; // トップページ
 
   const changeStatus = async (status: TournamentStatus) => {
     const step = STEPS.find((s) => s.status === status)!;
@@ -76,7 +76,7 @@ export function AdminOverview() {
 
       <section className="stack-tight card" aria-labelledby="share">
         <h2 id="share">URLを知らせる</h2>
-        <p>管理者も参加者も同じURLを使います。参加者はログインなしで、対戦表の確認や得点入力ができます。</p>
+        <p>トップページのURLです。どの大会でも、管理者も参加者も同じURLを使います。参加者はログインなしで、対戦表の確認や得点入力ができます。</p>
         <p className="url">{url}</p>
         <p><button type="button" className="btn" onClick={copy}><Icon name="link" />URLをコピーする</button></p>
       </section>
