@@ -102,9 +102,17 @@ main:focus { outline: none; }
 .floor .court-lines { position: absolute; left: 50%; bottom: 0; width: 640px; height: 320px; margin-left: -320px; transform: rotateX(58deg); transform-origin: 50% 100%; border: 4px solid #fff; stroke-width: 4; }
 .court-lines { fill: none; stroke: #fff; stroke-width: 2; }
 .court-lines .spot { fill: #fff; stroke: none; }
+/* 夜のスタジアム（3D）。読み込めるまでは線画のコートを見せる */
+.hero:has(.floor-stadium) { background: linear-gradient(#00231e, var(--ink) 64%, var(--floor)); }
+.floor-stadium { height: 320px; }
+.floor-stadium .court-lines { transition: opacity .2s; }
+.stadium { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; opacity: 0; transition: opacity .6s; }
+.hero:has(.is-3d) .stadium { opacity: 1; }
+.is-3d .court-lines { opacity: 0; }
 @media (min-width: 800px) {
   .hero-inner { padding-top: 64px; }
   .floor { height: 208px; }
+  .floor-stadium { height: 400px; }
   .floor .court-lines { width: 960px; height: 400px; margin-left: -480px; }
 }
 .page-create { padding-block: 24px 0; }

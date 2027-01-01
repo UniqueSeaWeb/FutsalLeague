@@ -4,7 +4,8 @@ import { fiscalYear } from '../../../shared/date';
 import type { TournamentSummary } from '../../../shared/types';
 import { useIsAdmin } from '../api';
 import { useLoad, useTitle } from '../hooks';
-import { CourtLines, Field, formatDate, Icon, LoadError, Loading, Name, Phrased, StatusTag } from '../ui';
+import { Field, formatDate, Icon, LoadError, Loading, Name, Phrased, StatusTag } from '../ui';
+import { Floor } from './Floor';
 
 export function Home() {
   useTitle();
@@ -33,7 +34,7 @@ export function Home() {
     <>
       <h1 className="sr-only">大会一覧</h1>
       <div className="heroes">
-        {current.map((t) => (
+        {current.map((t, i) => (
           <section key={t.id} className="hero" aria-labelledby={`t-${t.id}`}>
             <div className="hero-inner">
               <p className="hero-meta"><StatusTag status={t.status} />{formatDate(t.heldOn)}<span>{t.entryCount}チーム</span></p>
@@ -45,7 +46,7 @@ export function Home() {
                   : <Link className="btn btn-plain" to={`/t/${t.id}/teams`}>メンバーを登録する</Link>}
               </div>
             </div>
-            <div className="floor"><CourtLines /></div>
+            <Floor stadium={i === 0} />
           </section>
         ))}
         {current.length === 0 && (
@@ -54,7 +55,7 @@ export function Home() {
               <h2>予定されている大会はありません</h2>
               <p>次の大会が決まると、ここに表示されます。</p>
             </div>
-            <div className="floor"><CourtLines /></div>
+            <Floor stadium />
           </section>
         )}
       </div>
