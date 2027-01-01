@@ -24,6 +24,7 @@ const ICONS = {
   shuffle: 'M3 7h4l10 10h4M18 14l3 3-3 3M3 17h4l3-3M14 10l3-3h4M18 4l3 3-3 3',
   clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3.5 2',
   alert: 'M12 4l9.5 16h-19zM12 10v4M12 17v.01',
+  info: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 8v.01',
   link: 'M10 14a4 4 0 0 0 5.7 0l3.5-3.5a4 4 0 0 0-5.7-5.7L12 6.3M14 10a4 4 0 0 0-5.7 0l-3.5 3.5a4 4 0 0 0 5.7 5.7L12 17.7',
   settings: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4',
   logout: 'M10 4H5v16h5M14 8l4 4-4 4M18 12H9',
@@ -34,6 +35,26 @@ export function Icon({ name }: { name: IconName }) {
   return (
     <svg className="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
       <path d={ICONS[name]} />
+    </svg>
+  );
+}
+
+/** コートのセンターサークルをかたどったマーク */
+export function Logo() {
+  return (
+    <svg className="logo" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+      <rect width="32" height="32" rx="8" />
+      <path d="M16 0v32M16 9a7 7 0 1 0 0 14 7 7 0 0 0 0-14z" />
+    </svg>
+  );
+}
+
+/** チームのビブス。色は大会での並び順、文字はチーム名の先頭で決まる */
+export function Bib({ name, index }: { name: string; index: number }) {
+  return (
+    <svg className={`bib bib-${((index % 8) + 8) % 8}`} viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+      <path d="M13 4h6c0 4 2 6 5 6s5-2 5-6h6c0 7 1 11 6 14v24a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V18c5-3 6-7 6-14z" />
+      <text x="24" y="33" textAnchor="middle">{[...name.replace(/\s/g, '')].slice(0, 2).join('')}</text>
     </svg>
   );
 }
@@ -71,7 +92,7 @@ export function Loading() {
 export function Notice({ kind = 'info', children }: { kind?: 'info' | 'warn' | 'error'; children: ReactNode }) {
   return (
     <div className={`notice notice-${kind}`} role={kind === 'error' ? 'alert' : undefined}>
-      <Icon name={kind === 'info' ? 'lock' : 'alert'} />
+      <Icon name={kind === 'info' ? 'info' : 'alert'} />
       <div>{children}</div>
     </div>
   );

@@ -7,7 +7,7 @@ import type { Match, MatchInput, ScheduleInput } from '../../../shared/types';
 import { api, errorMessage } from '../api';
 import { useTitle } from '../hooks';
 import { Dialog, Field, Icon, Notice, useAction, useFeedback } from '../ui';
-import { useAdminContext } from './AdminTournament';
+import { useTournamentContext } from './context';
 
 /** 空欄は「自動」 */
 const optional = (v: string) => (v === '' ? undefined : Number(v));
@@ -20,8 +20,9 @@ function defaultRestart(heldOn: string, pendingMatches: Match[]): number {
   return pendingMatches[0]?.startMin ?? 9 * 60;
 }
 
-export function AdminSchedule() {
-  const { detail, refresh } = useAdminContext();
+/** 対戦表の編集。対戦表がまだないときは、保存後も編集を続けられるよう onEdit で編集中にする */
+export function AdminSchedule({ onEdit, onClose }: { onEdit: () => void; onClose: () => void }) {
+  const { detail, refresh, nameOf } = useTournamentContext();
   const { tournament, entries, matches, goals } = detail;
   useTitle(`対戦表の作成 - ${tournament.name}`);
   const { run, pending } = useAction();
@@ -30,7 +31,6 @@ export function AdminSchedule() {
   const recorded = (m: Match) => m.finished || goals.some((g) => g.matchId === m.id);
   const hasRecords = matches.some(recorded);
   const active = entries.filter((e) => !e.withdrawn);
-  const nameOf = (id: string) => entries.find((e) => e.id === id)?.name ?? '不明なチーム';
 
   const [open, setOpen] = useState(matches.length === 0);
   const [resumeChoice, setResume] = useState(false);
@@ -87,6 +87,7 @@ export function AdminSchedule() {
       keepBefore: draft.keepBefore,
       keptMatchIds: draft.kept.map((m) => m.id),
     };
+    onEdit();
     const ok = await run(async () => {
       try { await api('PUT', `/admin/tournaments/${tournament.id}/schedule`, body); } finally { await refresh(); }
     }, '対戦表を保存しました');
@@ -98,7 +99,7 @@ export function AdminSchedule() {
       <>
         <h1>対戦表</h1>
         <p>対戦表を作るには、参加チームが2チーム以上必要です。</p>
-        <p><Link className="btn btn-primary" to={`/admin/t/${tournament.id}/teams`}>チームを追加する</Link></p>
+        <p><Link className="btn btn-primary" to={`/t/${tournament.id}/teams`}>チームを追加する</Link></p>
       </>
     );
   }
@@ -106,8 +107,8 @@ export function AdminSchedule() {
   return (
     <>
       <div className="section-head">
-        <h1>対戦表</h1>
-        <p className="muted"><span className="num">{active.length}</span>チーム、<span className="num">{matches.length}</span>試合</p>
+        <h1>対戦表の編集</h1>
+        {matches.length > 0 && <button type="button" className="btn" onClick={onClose}><Icon name="check" />編集を終える</button>}
       </div>
 
       {!open && (
@@ -118,7 +119,7 @@ export function AdminSchedule() {
       )}
 
       {open && (
-        <section className="planner stack" aria-labelledby="auto">
+        <section className="card stack" aria-labelledby="auto">
           <h2 id="auto">自動で組む</h2>
           <form className="stack" onSubmit={(e) => { e.preventDefault(); generate(1); }} onChange={() => setDraft(null)}>
             {matches.length > 0 && !hasRecords && (
@@ -177,7 +178,7 @@ export function AdminSchedule() {
             await api('POST', `/admin/tournaments/${tournament.id}/shift`, { minutes });
             await refresh();
           }, `これからの試合を${Math.abs(minutes)}分${minutes > 0 ? '遅らせました' : '早めました'}`)} />
-          <ul className="rows">
+          <ul className="rows card">
             {matches.map((m) => {
               const score = scoreOf(m, goals);
               const c = conflicts.get(m.id);
@@ -225,18 +226,20 @@ function ShiftForm({ disabled, onShift }: { disabled: boolean; onShift: (minutes
   const value = Number(minutes);
   const valid = Number.isInteger(value) && value >= 1 && value <= 180;
   return (
-    <form className="inline-form" onSubmit={(e) => { e.preventDefault(); void onShift(value); }}>
+    <form className="inline-form card" onSubmit={(e) => { e.preventDefault(); void onShift(value); }}>
       <Field label="これからの試合をずらす（分）">
         {(p) => <input {...p} type="number" inputMode="numeric" required min={1} max={180} value={minutes} onChange={(e) => setMinutes(e.target.value)} />}
       </Field>
-      <button type="submit" className="btn" disabled={disabled}>遅らせる</button>
-      <button type="button" className="btn" disabled={disabled || !valid} onClick={() => onShift(-value)}>早める</button>
+      <div className="buttons">
+        <button type="submit" className="btn" disabled={disabled}>遅らせる</button>
+        <button type="button" className="btn" disabled={disabled || !valid} onClick={() => onShift(-value)}>早める</button>
+      </div>
     </form>
   );
 }
 
 function MatchDialog({ match, recorded, onClose }: { match: Match | null; recorded: boolean; onClose: () => void }) {
-  const { detail, refresh } = useAdminContext();
+  const { detail, refresh } = useTournamentContext();
   const { tournament, entries, matches } = detail;
   const { toast, confirm } = useFeedback();
   const last = matches.at(-1);

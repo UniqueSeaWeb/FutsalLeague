@@ -1,17 +1,20 @@
 import { scorerStandings, teamStandings } from '../../../shared/standings';
 import { useMyTeam, useTitle } from '../hooks';
 import { Icon } from '../ui';
-import { useTournamentContext } from './Tournament';
+import { useTournamentContext } from './context';
 
 const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
 
 export function RankingPage() {
-  const { detail } = useTournamentContext();
+  const { detail, bibOf } = useTournamentContext();
   useTitle(`チームランキング - ${detail.tournament.name}`);
   const [mine] = useMyTeam(detail.tournament.id);
   const rows = teamStandings(detail);
   const finished = detail.matches.filter((m) => m.finished).length;
   const final = detail.tournament.status === 'finished';
+  // 同順位で4チーム以上が並ぶときは、一部だけを表彰台に載せない
+  const top = rows.filter((r) => r.rank !== null && r.rank <= 3);
+  const podium = top.length === 3 ? [top[1]!, top[0]!, top[2]!] : [];
   const champions = final ? rows.filter((r) => r.rank === 1) : [];
 
   return (
@@ -23,7 +26,18 @@ export function RankingPage() {
       {champions.length > 0 && (
         <p className="winner"><Icon name="trophy" /><span>優勝<strong>{champions.map((r) => r.entry.name).join('、')}</strong></span></p>
       )}
-      <div className="table-wrap" role="region" aria-labelledby="team-ranking" tabIndex={0}>
+      {podium.length > 0 && (
+        <div className="podium" aria-hidden="true">
+          {podium.map((r) => (
+            <div key={r.entry.id} className={`step step-${r.rank}`}>
+              {bibOf(r.entry.id)}
+              <p className="step-name">{r.entry.name}</p>
+              <p className="step-base"><span className="num">{r.rank}</span><span><span className="num">{r.average?.toFixed(2)}</span>pt</span></p>
+            </div>
+          ))}
+        </div>
+      )}
+      <div className="table-wrap card" role="region" aria-labelledby="team-ranking" tabIndex={0}>
         <table>
           <thead>
             <tr>
@@ -57,7 +71,7 @@ export function RankingPage() {
 }
 
 export function ScorersPage() {
-  const { detail } = useTournamentContext();
+  const { detail, bibOf } = useTournamentContext();
   useTitle(`個人得点ランキング - ${detail.tournament.name}`);
   const [mine] = useMyTeam(detail.tournament.id);
   const rows = scorerStandings(detail);
@@ -65,9 +79,9 @@ export function ScorersPage() {
     <>
       <h1 id="scorer-ranking">個人得点ランキング</h1>
       {rows.length === 0
-        ? <p>試合結果が確定すると、得点した人がここに表示されます。</p>
+        ? <div className="card empty"><Icon name="ball" /><p>試合結果が確定すると、得点した人がここに表示されます。</p></div>
         : (
-          <div className="table-wrap" role="region" aria-labelledby="scorer-ranking" tabIndex={0}>
+          <div className="table-wrap card" role="region" aria-labelledby="scorer-ranking" tabIndex={0}>
             <table className="scorers">
               <thead><tr><th scope="col">順位</th><th scope="col" className="left">名前</th><th scope="col" className="left">チーム</th><th scope="col">得点</th></tr></thead>
               <tbody>
@@ -75,7 +89,7 @@ export function ScorersPage() {
                   <tr key={r.member.id} className={`${r.rank === 1 ? 'top' : ''}${r.entry.id === mine ? ' mine' : ''}`}>
                     <td className="num rank">{r.rank}</td>
                     <th scope="row">{r.member.name}</th>
-                    <td className="left">{r.entry.name}</td>
+                    <td className="left"><span className="scorer-team">{bibOf(r.entry.id)}{r.entry.name}</span></td>
                     <td className="num point">{r.goals}</td>
                   </tr>
                 ))}
