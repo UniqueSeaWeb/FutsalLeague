@@ -1,7 +1,8 @@
 import { scorerStandings, teamStandings } from '../../../shared/standings';
 import { useTitle } from '../hooks';
-import { Icon, Marks, Name } from '../ui';
+import { Icon, Marks, Name, Phrased } from '../ui';
 import { useTournamentContext } from './context';
+import { FinishPrompt } from './FinishPrompt';
 import { MyTag } from './MyTeam';
 import { UnconfirmedMatches } from './UnconfirmedMatches';
 import { Winner } from './Winner';
@@ -13,14 +14,17 @@ export function RankingPage() {
   useTitle(`チームランキング - ${detail.tournament.name}`);
   const rows = teamStandings(detail);
   const final = detail.tournament.status === 'finished';
+  const { matches } = detail;
+  const allDone = matches.length > 0 && matches.every((m) => m.finished);
   const champions = final ? rows.filter((r) => r.rank === 1) : [];
 
   return (
     <>
       <div className="section-head">
         <h1 id="team-ranking">チームランキング</h1>
-        <p className="muted">{final ? '最終結果' : '途中経過'}</p>
+        <p className="muted">{final ? '最終結果' : allDone ? '全試合終了' : '途中経過'}</p>
       </div>
+      <FinishPrompt />
       <UnconfirmedMatches />
       {champions.length > 0 && <Winner name={champions.map((r) => r.entry.name).join('、')} />}
       <div className="table-wrap card">
@@ -67,7 +71,7 @@ export function ScorersPage() {
   const groups = [...new Set(rows.map((r) => r.goals))].map((goals) => rows.filter((r) => r.goals === goals));
   return (
     <>
-      <h1 id="scorer-ranking">個人得点ランキング</h1>
+      <h1 id="scorer-ranking"><Phrased text="個人得点ランキング" /></h1>
       {rows.length === 0
         ? <div className="card empty"><Icon name="ball" /><p>試合結果が確定すると、得点した人がここに表示されます。</p></div>
         : (

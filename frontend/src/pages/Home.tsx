@@ -25,7 +25,9 @@ export function Home() {
   const order = { active: 0, preparing: 1, finished: 2 };
   const current = data
     .filter((t) => t.status !== 'finished')
-    .sort((a, b) => order[a.status] - order[b.status] || (a.heldOn || '9').localeCompare(b.heldOn || '9')); // 未定は最後
+    .sort((a, b) => order[a.status] - order[b.status]
+      // 開催中は新しい順、準備中は近い順。未定は最後
+      || (a.status === 'active' ? b.heldOn.localeCompare(a.heldOn) : (a.heldOn || '9').localeCompare(b.heldOn || '9')));
   const past = data.filter((t) => t.status === 'finished');
   const years = [...new Set(past.map((t) => fiscalYear(t.heldOn)))].sort((a, b) => (b ?? 0) - (a ?? 0)); // 未定は最後
   const shown = years.filter((y) => !year || String(y) === year);

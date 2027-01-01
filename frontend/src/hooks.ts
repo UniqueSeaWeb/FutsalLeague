@@ -72,6 +72,7 @@ export function useTournament(id: string) {
 }
 
 const MY_TEAM_NAME = 'futsal-league:my-team-name';
+const MY_TEAM_LATER = 'futsal-league:my-team-later';
 
 /**
  * マイチーム。大会ごとに端末へ保存する。
@@ -91,5 +92,11 @@ export function useMyTeam(tournamentId: string, entries: Entry[]) {
       if (name) localStorage.setItem(MY_TEAM_NAME, name); else localStorage.removeItem(MY_TEAM_NAME);
     } catch { /* 保存できなくても表示には影響しない */ }
   };
-  return { mine, setMine };
+  // 「今はしない」を選んだ端末では、どの大会でも登録を勧めない
+  const [later, setLater] = useState(() => { try { return localStorage.getItem(MY_TEAM_LATER) !== null; } catch { return false; } });
+  const askLater = () => {
+    setLater(true);
+    try { localStorage.setItem(MY_TEAM_LATER, '1'); } catch { /* 保存できなくても表示には影響しない */ }
+  };
+  return { mine, setMine, later, askLater };
 }

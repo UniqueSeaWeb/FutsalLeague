@@ -1,13 +1,13 @@
 import {
   createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState,
-  type ReactNode,
+  Fragment, type ReactNode,
 } from 'react';
 import { Link } from 'react-router';
 import { dateText } from '../../shared/date';
 import type { Result } from '../../shared/standings';
 import type { TournamentStatus } from '../../shared/types';
 import { errorMessage } from './api';
-import { splitPhrases } from './phrases';
+import { splitEnds, splitPhrases } from './phrases';
 
 // ---- アイコン（24×24 の線画） ----
 
@@ -92,7 +92,14 @@ export const StatusTag = ({ status }: { status: TournamentStatus }) => (
 
 /** チーム名・メンバー名。lines 行に収まらない分は「…」で省略する（全体は title と読み上げで分かる） */
 export function Name({ text, lines = 1 }: { text: string; lines?: 1 | 2 }) {
-  return <span className={lines === 1 ? 'name' : 'name-2'} title={text}>{text}</span>;
+  if (lines === 1) return <span className="name" title={text}>{text}</span>;
+  return <span className="name-2" title={text}>{splitPhrases(text).map((p, i) => <Fragment key={i}>{i > 0 && <wbr />}{p}</Fragment>)}</span>;
+}
+
+/** 幅の狭い場所のチーム名。収まらないときは末尾を残して前半を「…」で省略し、名前の似たチームを見分けられるようにする */
+export function TeamName({ text }: { text: string }) {
+  const [head, tail] = splitEnds(text);
+  return <span className="name-ends" title={text}><span>{head}</span>{tail && <span>{tail}</span>}</span>;
 }
 
 /** まとまりの途中で改行しない見出し */

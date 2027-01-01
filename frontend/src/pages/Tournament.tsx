@@ -5,10 +5,11 @@ import { scoreOf } from '../../../shared/standings';
 import type { Match } from '../../../shared/types';
 import { useIsAdmin } from '../api';
 import { useMyTeam, useNow, useTitle, useTournament } from '../hooks';
-import { formatDate, Icon, LoadError, Loading, Name, Notice, Phrased, StatusTag } from '../ui';
+import { formatDate, Icon, LoadError, Loading, Notice, Phrased, StatusTag, TeamName } from '../ui';
 import { AdminSchedule } from './AdminSchedule';
 import { CourtName } from './CourtName';
 import { useTournamentContext, type TournamentContext } from './context';
+import { FinishPrompt } from './FinishPrompt';
 import { MyTeamCard } from './MyTeam';
 import { UnconfirmedMatches } from './UnconfirmedMatches';
 
@@ -21,7 +22,7 @@ function TournamentView({ id }: { id: string }) {
   const { detail, error, refresh } = useTournament(id);
   const { pathname } = useLocation();
   const isAdmin = useIsAdmin();
-  const { mine, setMine } = useMyTeam(id, detail?.entries ?? []);
+  const { mine, setMine, later, askLater } = useMyTeam(id, detail?.entries ?? []);
   const [onlyMine, setOnlyMine] = useState(false);
 
   if (!detail || error?.notFound) {
@@ -37,7 +38,7 @@ function TournamentView({ id }: { id: string }) {
   const { tournament, entries } = detail;
   const names = new Map(entries.map((e) => [e.id, e.name]));
   const context: TournamentContext = {
-    detail, refresh, isAdmin, mine, setMine, onlyMine, setOnlyMine,
+    detail, refresh, isAdmin, mine, setMine, later, askLater, onlyMine, setOnlyMine,
     canEditMembers: tournament.status !== 'finished' || isAdmin,
     canEditScores: tournament.status === 'active' || isAdmin,
     nameOf: (entryId) => names.get(entryId) ?? '不明なチーム',
@@ -86,14 +87,14 @@ function MatchCard({ match, now }: { match: Match; now: Date }) {
   const state = match.finished ? '確定' : late ? '未確定' : started ? '試合中' : '';
   const isMine = match.homeEntryId === mine || match.awayEntryId === mine;
   const side = (id: string, own: number, other: number) => (
-    <span className={`team${id === mine ? ' mine' : ''}${match.finished && own < other ? ' lost' : ''}`}><Name text={nameOf(id)} lines={2} /></span>
+    <span className={`team${id === mine ? ' mine' : ''}${match.finished && own < other ? ' lost' : ''}`}><TeamName text={nameOf(id)} /></span>
   );
   return (
     <Link
       className={`match-card${isMine ? ' is-mine' : ''}${late ? ' is-late' : started && !match.finished ? ' is-live' : ''}`}
       to={`/t/${detail.tournament.id}/matches/${match.id}`}
     >
-      <span className="match-court"><CourtName court={match.court} lines={2} />{isMine && <span className="sr-only">マイチームの試合</span>}</span>
+      <span className="match-court"><CourtName court={match.court} />{isMine && <span className="sr-only">マイチームの試合</span>}</span>
       {side(match.homeEntryId, score.home, score.away)}
       <span className="score">
         {started
@@ -143,7 +144,7 @@ function MatchList({ onEdit }: { onEdit: () => void }) {
   const split = tournament.status === 'active' && open.length > 0 && done.length > 0;
   const Time = split ? 'h3' : 'h2';
   const timeline = (list: Match[]) => (
-    <ol className={`timeline${tournament.courtNames.some(Boolean) ? ' has-court-names' : ''}`}>
+    <ol className="timeline">
       {/* 開始が同じでも長さが違う試合は、終了時間を示すために分ける */}
       {[...new Map(list.map((m) => [`${m.startMin}-${m.durationMin}`, m])).values()].map(({ startMin, durationMin }) => (
         <li key={`${startMin}-${durationMin}`}>
@@ -162,6 +163,7 @@ function MatchList({ onEdit }: { onEdit: () => void }) {
         <h1>対戦表</h1>
         {isAdmin && <button type="button" className="btn" onClick={onEdit}><Icon name="pencil" />対戦表を編集する</button>}
       </div>
+      <FinishPrompt />
       <MyTeamCard />
       <UnconfirmedMatches />
       {mine && (

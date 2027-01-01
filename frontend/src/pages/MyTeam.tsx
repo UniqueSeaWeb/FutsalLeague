@@ -10,11 +10,14 @@ export const MyTag = () => <span className="my-tag">マイチーム</span>;
 
 /** 対戦表の上に置く、マイチームの登録と成績・次の試合 */
 export function MyTeamCard() {
-  const { detail, mine, nameOf } = useTournamentContext();
+  const { detail, mine, nameOf, later, askLater } = useTournamentContext();
+  const { toast } = useFeedback();
   const { tournament, matches, goals } = detail;
   const [choosing, setChoosing] = useState(false);
   const dialog = choosing && <MyTeamDialog onClose={() => setChoosing(false)} />;
 
+  // すべての試合が終わると次の試合もないので、登録を勧めない
+  if (!mine && (later || matches.every((m) => m.finished))) return null;
   if (!mine) {
     return (
       <section className="my-team my-team-empty" aria-labelledby="my-team">
@@ -22,7 +25,10 @@ export function MyTeamCard() {
           <h2 id="my-team">マイチームを登録しましょう</h2>
           <p>次の試合と順位がここに出て、対戦表や順位表で目立つようになります。</p>
         </div>
-        <button type="button" className="btn btn-primary" onClick={() => setChoosing(true)}>マイチームを登録する</button>
+        <div className="my-team-actions">
+          <button type="button" className="btn btn-primary" onClick={() => setChoosing(true)}>マイチームを登録する</button>
+          <button type="button" className="btn btn-text" onClick={() => { askLater(); toast('「チーム」の画面から、いつでも登録できます', 'info'); }}>今はしない</button>
+        </div>
         {dialog}
       </section>
     );

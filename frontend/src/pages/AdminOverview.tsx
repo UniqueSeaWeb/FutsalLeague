@@ -1,49 +1,24 @@
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
-import type { TournamentStatus } from '../../../shared/types';
 import { api } from '../api';
 import { useTitle } from '../hooks';
-import { DateField, Dialog, Field, Icon, Notice, useAction, useFeedback } from '../ui';
+import { DateField, Dialog, Field, Icon, useAction, useFeedback } from '../ui';
 import { pickedTeams, TeamPicker, type Picked } from './AdminNew';
 import { useTournamentContext } from './context';
-
-const STEPS: { status: TournamentStatus; label: string; note: string }[] = [
-  { status: 'preparing', label: '準備中', note: '参加者はメンバー登録だけできます。' },
-  { status: 'active', label: '開催中', note: '参加者は得点入力とメンバー登録ができます。' },
-  { status: 'finished', label: '終了', note: '参加者は見るだけになります。記録の訂正は管理者だけができます。' },
-];
+import { STEPS, useChangeStatus } from './FinishPrompt';
 
 export function AdminOverview() {
   const { detail, refresh } = useTournamentContext();
-  const { tournament, matches } = detail;
+  const { tournament } = detail;
   useTitle(`管理 - ${tournament.name}`);
   const navigate = useNavigate();
   const { run, pending } = useAction();
+  const status = useChangeStatus();
   const { confirm, toast } = useFeedback();
   const [name, setName] = useState(tournament.name);
   const [heldOn, setHeldOn] = useState(tournament.heldOn);
-  const unfinished = matches.filter((m) => !m.finished).length;
   const url = new URL('.', location.href).href; // トップページ
 
-  const changeStatus = async (status: TournamentStatus) => {
-    const step = STEPS.find((s) => s.status === status)!;
-    const ok = await confirm({
-      title: `「${step.label}」に変更しますか`,
-      body: (
-        <>
-          <p>{step.note}</p>
-          {status === 'finished' && unfinished > 0 && (
-            <Notice kind="warn"><p>結果が確定していない試合が{unfinished}試合あります。これらは順位に含まれません。</p></Notice>
-          )}
-        </>
-      ),
-      action: status === 'finished' ? '大会を終了する' : '変更する',
-    });
-    if (ok) {
-      await run(async () => { await api('PATCH', `/admin/tournaments/${tournament.id}`, { status }, { retry: true }); await refresh(); },
-        `「${step.label}」に変更しました`);
-    }
-  };
   const remove = async () => {
     const ok = await confirm({
       title: '大会を削除しますか',
@@ -68,7 +43,7 @@ export function AdminOverview() {
               <div className="row-main"><strong>{s.label}</strong><span className="muted">{s.note}</span></div>
               {current
                 ? <span className="current-label"><Icon name="check" />現在</span>
-                : <button type="button" className={STEPS[i - 1]?.status === tournament.status ? 'btn btn-primary' : 'btn btn-text'} disabled={pending} onClick={() => changeStatus(s.status)}>{s.label}にする</button>}
+                : <button type="button" className={STEPS[i - 1]?.status === tournament.status ? 'btn btn-primary' : 'btn btn-text'} disabled={status.pending} onClick={() => status.change(s.status)}>{s.label}にする</button>}
             </li>
           );
         })}

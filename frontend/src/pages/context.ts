@@ -11,6 +11,9 @@ export interface TournamentContext {
   /** マイチームのID。未登録なら空文字 */
   mine: string;
   setMine: (entryId: string) => void;
+  /** マイチームの登録を勧めない */
+  later: boolean;
+  askLater: () => void;
   /** 対戦表をマイチームの試合だけにする */
   onlyMine: boolean;
   setOnlyMine: (value: boolean) => void;
