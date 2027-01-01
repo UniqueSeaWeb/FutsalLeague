@@ -84,6 +84,7 @@ function MyTeamDialog({ onClose }: { onClose: () => void }) {
       {mine && (
         <div className="actions">
           <button type="button" className="btn btn-danger" onClick={() => choose('', 'マイチームの登録を解除しました')}>登録を解除する</button>
+          <button type="button" className="btn" onClick={onClose}>やめる</button>
         </div>
       )}
     </Dialog>

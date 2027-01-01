@@ -182,8 +182,16 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
   useLayoutEffect(() => {
     const dialog = ref.current!;
     dialog.showModal();
+    // iPhoneは、CSSで止めても指の動きが後ろの画面に伝わることがあるので、ダイアログの中身を動かす操作だけ通す。
+    // キーボードを出しているときと拡大しているときは、隠れた部分を見られるように止めない
+    const stop = (e: TouchEvent) => {
+      const panel = (e.target as Element).closest('.dialog-panel');
+      const zoomed = (window.visualViewport?.height ?? window.innerHeight) < window.innerHeight * 0.8;
+      if (e.cancelable && !zoomed && !(panel && panel.scrollHeight > panel.clientHeight)) e.preventDefault();
+    };
+    dialog.addEventListener('touchmove', stop, { passive: false });
     // 要素が消える前に閉じて、開いたボタンへフォーカスを戻す
-    return () => dialog.close();
+    return () => { dialog.removeEventListener('touchmove', stop); dialog.close(); };
   }, []);
   return (
     <dialog
