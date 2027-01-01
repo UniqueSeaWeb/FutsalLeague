@@ -93,11 +93,47 @@ export function AdminOverview() {
         </form>
       </section>
 
+      <CourtNames />
+
       <section className="stack-tight card" aria-labelledby="delete">
         <h2 id="delete">大会の削除</h2>
         <p><button type="button" className="btn btn-danger" disabled={pending} onClick={remove}><Icon name="trash" />この大会を削除する</button></p>
       </section>
     </>
+  );
+}
+
+const COURT_EXAMPLES = ['例：クラブハウス側', '例：真ん中', '例：クラブハウス逆側'];
+
+function CourtNames() {
+  const { detail, refresh } = useTournamentContext();
+  const { tournament, matches } = detail;
+  const { run, pending } = useAction();
+  const count = Math.max(tournament.courts, ...matches.map((m) => m.court));
+  // コート数を減らしても、使わなくなったコートの名前は残しておく
+  const [names, setNames] = useState(() => Array.from({ length: Math.max(count, tournament.courtNames.length) }, (_, i) => tournament.courtNames[i] ?? ''));
+  const form = useRef<HTMLFormElement>(null);
+  const trimmed = names.map((n) => n.trim());
+  const duplicate = trimmed.findIndex((n, i) => n && trimmed.indexOf(n) !== i);
+  const changed = trimmed.some((n, i) => n !== (tournament.courtNames[i] ?? ''));
+
+  return (
+    <section className="stack-tight card" aria-labelledby="courts">
+      <h2 id="courts">コート名</h2>
+      <p className="muted small">対戦表などに表示します。空欄のコートは「コート1」のように番号で表示します。</p>
+      <form ref={form} className="form-grid form-grid-courts" onSubmit={(e) => {
+        e.preventDefault();
+        if (duplicate >= 0) { form.current?.querySelectorAll('input')[duplicate]?.focus(); return; }
+        void run(async () => { await api('PATCH', `/admin/tournaments/${tournament.id}`, { courtNames: trimmed }, { retry: true }); await refresh(); }, 'コート名を保存しました');
+      }}>
+        {names.slice(0, count).map((name, i) => (
+          <Field key={i} label={`コート${i + 1}`} {...(duplicate === i && { error: 'ほかのコートと同じ名前です。' })}>
+            {(p) => <input {...p} type="text" maxLength={12} autoComplete="off" placeholder={COURT_EXAMPLES[i]} value={name} onChange={(e) => setNames(names.map((n, j) => (j === i ? e.target.value : n)))} />}
+          </Field>
+        ))}
+        <button type="submit" className="btn" disabled={pending || !changed}>コート名を保存する</button>
+      </form>
+    </section>
   );
 }
 

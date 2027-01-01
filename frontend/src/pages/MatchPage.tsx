@@ -6,6 +6,7 @@ import type { Goal, Match } from '../../../shared/types';
 import { api, errorMessage } from '../api';
 import { useTitle } from '../hooks';
 import { BackLink, CourtLines, Dialog, Field, Icon, Name, Notice, useAction, useFeedback } from '../ui';
+import { CourtName } from './CourtName';
 import { useTournamentContext } from './context';
 
 export function MatchPage() {
@@ -84,7 +85,7 @@ export function MatchPage() {
       <h1 className="sr-only">{nameOf(match.homeEntryId)} 対 {nameOf(match.awayEntryId)}</h1>
       <p className="match-meta">
         <span className="num">{formatTime(match.startMin)}〜{formatTime(match.startMin + match.durationMin)}</span>
-        <span>コート<span className="num">{match.court}</span></span>
+        <span><CourtName court={match.court} /></span>
         <strong>{match.finished ? '結果確定' : list.length ? '試合中' : '試合前'}</strong>
       </p>
       <p className="sr-only" role="status" aria-atomic="true">{nameOf(match.homeEntryId)} {score.home}点、{nameOf(match.awayEntryId)} {score.away}点</p>

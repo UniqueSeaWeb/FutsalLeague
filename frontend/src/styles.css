@@ -242,13 +242,14 @@ progress::-moz-progress-bar { border-radius: 4px; background: var(--teal); }
 .password [aria-pressed='true'] { background: var(--floor-pale); }
 .form-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
 .form-grid .btn { justify-self: start; }
+.form-grid-courts > .btn { grid-column: 1 / -1; }
 .form-grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .inline-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
 .inline-form .buttons { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
 .inline-form .btn { min-height: 56px; border-radius: 32px; }
 @media (min-width: 640px) {
   .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .form-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  :is(.form-grid-3, .form-grid-courts) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .inline-form { grid-template-columns: minmax(0, 1fr) auto; }
   .inline-form > .btn, .inline-form .buttons { margin-top: 32px; }
 }
@@ -313,6 +314,8 @@ body:has(dialog:modal) .toast button { display: none; }
 .row-main { display: grid; grid-template-columns: minmax(0, 1fr); flex: 1; min-width: 0; }
 .row-main .muted { font-size: 14px; }
 .row-time { display: grid; flex: none; width: 64px; }
+.row-time:has(.name-2) { width: 88px; }
+.row-time .name-2 { text-wrap: wrap; }
 .row-time .num { font-size: 20px; line-height: 24px; }
 .row-time .muted { font-size: 14px; line-height: 24px; }
 .versus { font-size: 14px; font-weight: 400; color: var(--ink-soft); }
@@ -375,6 +378,15 @@ body:has(dialog:modal) .toast button { display: none; }
 @media (hover: hover) { .match-card.is-mine:hover { background: var(--accent-soft); } }
 .match-court { display: grid; align-content: center; justify-items: center; height: 100%; border-right: 1px solid var(--line); color: var(--ink-soft); font-size: 12px; line-height: 16px; }
 .match-court .num { font-size: 20px; line-height: 24px; color: var(--ink); }
+/* コート名は、「クラブハウス／逆側」のように6文字ずつ2行まで入る幅にする */
+.has-court-names .match-card { grid-template-columns: 80px minmax(0, 1fr) 56px minmax(0, 1fr); }
+.match-court .name-2 { text-align: center; text-wrap: wrap; }
+/* 狭い画面では、チーム名の幅を残すため上の行に置く */
+@media (max-width: 359px) {
+  .has-court-names .match-card { grid-template-columns: minmax(0, 1fr) 56px minmax(0, 1fr); gap: 0 8px; padding: 0 8px 8px; }
+  .has-court-names .match-court { display: flex; align-items: center; gap: 4px; grid-column: 1 / -1; height: auto; margin-inline: -8px; padding: 4px 16px; border: 0; }
+  .has-court-names .match-court .num { font-size: inherit; line-height: inherit; }
+}
 /* 左端の色で、いまの状態を示す（文字でも添える） */
 .is-live .match-court { background: var(--floor); color: #fff; }
 .is-late .match-court { background: var(--danger-pale); color: var(--danger); }
@@ -395,6 +407,7 @@ body:has(dialog:modal) .toast button { display: none; }
   .timeline:not(.timeline-compact) > li + li { border-top: 1px solid var(--line); }
   .timeline :is(h2, h3) { display: grid; align-content: center; padding-right: 8px; }
   .timeline:not(.timeline-compact) ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(296px, 1fr)); }
+  .timeline.has-court-names ul { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
   .timeline li > .match-card { box-shadow: -1px 0 var(--line), 0 -1px var(--line); }
 }
 .timeline-compact { gap: 16px; }
@@ -404,6 +417,7 @@ body:has(dialog:modal) .toast button { display: none; }
 .timeline-compact ul { display: block; border-left: 2px solid var(--floor); padding-left: 16px; }
 .timeline-compact .draft-match { display: flex; flex-wrap: wrap; gap: 0 16px; padding: 8px 0; line-height: 24px; font-weight: 600; }
 .timeline-compact .draft-match .muted { font-size: 14px; font-weight: 400; }
+.timeline-compact .draft-match .muted:has(.name) { flex-basis: 100%; }
 
 /* ---- 結果の確定を促す表示 ---- */
 .confirm-prompt, .unconfirmed { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 16px; border: 1px solid var(--accent-soft); border-radius: 8px; background: var(--accent-pale); }

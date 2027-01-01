@@ -7,6 +7,7 @@ import { useIsAdmin } from '../api';
 import { useMyTeam, useNow, useTitle, useTournament } from '../hooks';
 import { formatDate, Icon, LoadError, Loading, Name, Notice, Phrased, StatusTag } from '../ui';
 import { AdminSchedule } from './AdminSchedule';
+import { CourtName } from './CourtName';
 import { useTournamentContext, type TournamentContext } from './context';
 import { MyTeamCard } from './MyTeam';
 import { UnconfirmedMatches } from './UnconfirmedMatches';
@@ -92,7 +93,7 @@ function MatchCard({ match, now }: { match: Match; now: Date }) {
       className={`match-card${isMine ? ' is-mine' : ''}${late ? ' is-late' : started && !match.finished ? ' is-live' : ''}`}
       to={`/t/${detail.tournament.id}/matches/${match.id}`}
     >
-      <span className="match-court">コート<span className="num">{match.court}</span>{isMine && <span className="sr-only">マイチームの試合</span>}</span>
+      <span className="match-court"><CourtName court={match.court} lines={2} />{isMine && <span className="sr-only">マイチームの試合</span>}</span>
       {side(match.homeEntryId, score.home, score.away)}
       <span className="score">
         {started
@@ -142,7 +143,7 @@ function MatchList({ onEdit }: { onEdit: () => void }) {
   const split = tournament.status === 'active' && open.length > 0 && done.length > 0;
   const Time = split ? 'h3' : 'h2';
   const timeline = (list: Match[]) => (
-    <ol className="timeline">
+    <ol className={`timeline${tournament.courtNames.some(Boolean) ? ' has-court-names' : ''}`}>
       {/* 開始が同じでも長さが違う試合は、終了時間を示すために分ける */}
       {[...new Map(list.map((m) => [`${m.startMin}-${m.durationMin}`, m])).values()].map(({ startMin, durationMin }) => (
         <li key={`${startMin}-${durationMin}`}>

@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { formatTime } from '../../../shared/date';
 import { teamStandings } from '../../../shared/standings';
 import { Dialog, Icon, Marks, Name, useFeedback } from '../ui';
+import { CourtName } from './CourtName';
 import { useTournamentContext } from './context';
 
 export const MyTag = () => <span className="my-tag">マイチーム</span>;
@@ -51,7 +52,7 @@ export function MyTeamCard() {
       {next && (
         <Link className="next-match" to={`/t/${tournament.id}/matches/${next.id}`}>
           <span className="row-main">
-            <span>次の試合　コート<span className="num">{next.court}</span></span>
+            <span>次の試合　<CourtName court={next.court} /></span>
             <span className="next-time num">{formatTime(next.startMin)}<span>〜{formatTime(next.startMin + next.durationMin)}</span></span>
             <span className="opponent"><span>対</span><Name text={nameOf(next.homeEntryId === mine ? next.awayEntryId : next.homeEntryId)} /></span>
           </span>

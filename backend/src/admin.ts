@@ -8,6 +8,7 @@ import { bump, refreshChampion } from './store';
 
 const MAX_ENTRIES = 30;
 const MAX_MATCHES = 500;
+const MAX_COURTS = 10;
 const DAY = 24 * 60;
 /** 新しい大会の、対戦表を組むときの初期値 */
 const DEFAULTS = { startMin: 19 * 60 + 15, endMin: 21 * 60 + 45, courts: 3 };
@@ -47,6 +48,15 @@ function teamNames(value: unknown): string[] {
   return names;
 }
 
+/** コート1から順の名前。空欄は番号で示すので、空文字のまま残す */
+function courtNames(value: unknown): string[] {
+  if (!Array.isArray(value) || value.length > MAX_COURTS) throw fail(400, 'コート名の形式が正しくありません。');
+  const names = value.map((v) => (typeof v === 'string' && !v.trim() ? '' : text(v, 'コート名', 12)));
+  const duplicate = names.find((n, i) => n && names.indexOf(n) !== i);
+  if (duplicate) throw fail(400, `「${duplicate}」が重複しています。`);
+  return names;
+}
+
 /** チームをまとめて追加する文。プレースホルダー数の上限を避けるためJSONで渡す */
 const insertEntries = (db: D1Database, tournamentId: string, names: string[]) =>
   db.prepare(
@@ -72,8 +82,11 @@ admin.post('/tournaments', async (c) => {
   const date = heldOn(body.heldOn);
   const names = teamNames(body.teams);
   const db = c.env.DB;
-  const create = db.prepare('INSERT INTO tournaments (id, name, held_on, start_min, end_min, courts) VALUES (?, ?, ?, ?, ?, ?)')
-    .bind(tid, name, date, DEFAULTS.startMin, DEFAULTS.endMin, DEFAULTS.courts);
+  // コート名は、前に作った大会と同じ会場とみなして引き継ぐ
+  const create = db.prepare(
+    `INSERT INTO tournaments (id, name, held_on, start_min, end_min, courts, court_names)
+     VALUES (?, ?, ?, ?, ?, ?, COALESCE((SELECT court_names FROM tournaments ORDER BY created_at DESC, rowid DESC LIMIT 1), '[]'))`,
+  ).bind(tid, name, date, DEFAULTS.startMin, DEFAULTS.endMin, DEFAULTS.courts);
   await db.batch(names.length ? [create, insertEntries(db, tid, names)] : [create]);
   return c.json({ id: tid }, 201);
 });
@@ -83,14 +96,15 @@ admin.patch('/tournaments/:id', async (c) => {
   const body = await readBody(c);
   const name = body.name === undefined ? null : text(body.name, '大会名', 50);
   const date = body.heldOn === undefined ? null : heldOn(body.heldOn);
+  const courts = body.courtNames === undefined ? null : JSON.stringify(courtNames(body.courtNames));
   const status = body.status ?? null;
   if (status !== null && !['preparing', 'active', 'finished'].includes(status as string)) {
     throw fail(400, '大会の状態が正しくありません。');
   }
   const { meta } = await c.env.DB.prepare(
     `UPDATE tournaments SET name = COALESCE(?, name), held_on = COALESCE(?, held_on),
-       status = COALESCE(?, status), revision = revision + 1 WHERE id = ?`,
-  ).bind(name, date, status, tid).run();
+       court_names = COALESCE(?, court_names), status = COALESCE(?, status), revision = revision + 1 WHERE id = ?`,
+  ).bind(name, date, courts, status, tid).run();
   if (!meta.changes) throw fail(404, '大会が見つかりません。');
   await refreshChampion(c.env.DB, tid);
   return c.json({ ok: true });
@@ -182,7 +196,7 @@ function matchInput(value: unknown): MatchInput {
   if (!value || typeof value !== 'object') throw fail(400, '試合の形式が正しくありません。');
   const v = value as Record<string, unknown>;
   const match = {
-    court: int(v.court, 'コート', 1, 10),
+    court: int(v.court, 'コート', 1, MAX_COURTS),
     startMin: int(v.startMin, '開始時間', 0, DAY - 1),
     durationMin: int(v.durationMin, '試合時間', 1, 120),
     homeEntryId: id(v.homeEntryId),
@@ -214,7 +228,7 @@ admin.put('/tournaments/:id/schedule', async (c) => {
   const startMin = int(body.startMin, '開始時間', 0, DAY - 1);
   const endMin = int(body.endMin, '終了時間', 1, DAY - 1);
   if (endMin <= startMin) throw fail(400, '終了時間は開始時間より後にしてください。');
-  const courts = int(body.courts, 'コート数', 1, 10);
+  const courts = int(body.courts, 'コート数', 1, MAX_COURTS);
   const matchMinutes = int(body.matchMinutes, '試合時間', 1, 120);
   const intervalMinutes = int(body.intervalMinutes, 'インターバル', 0, 120);
   if (!Array.isArray(body.matches) || body.matches.length > MAX_MATCHES) throw fail(400, '試合の形式が正しくありません。');

@@ -3,7 +3,7 @@ import { championOf } from '../../shared/standings';
 
 interface TournamentRow {
   id: string; name: string; held_on: string; status: TournamentStatus; start_min: number; end_min: number;
-  courts: number; match_minutes: number; interval_minutes: number; revision: number;
+  courts: number; court_names: string; match_minutes: number; interval_minutes: number; revision: number;
 }
 interface EntryRow { id: string; name: string; withdrawn: number }
 interface MemberRow { id: string; entry_id: string; name: string }
@@ -37,7 +37,7 @@ export async function loadDetail(db: D1Database, id: string): Promise<Tournament
   return {
     tournament: {
       id: row.id, name: row.name, heldOn: row.held_on, status: row.status, startMin: row.start_min,
-      endMin: row.end_min, courts: row.courts, matchMinutes: row.match_minutes,
+      endMin: row.end_min, courts: row.courts, courtNames: JSON.parse(row.court_names) as string[], matchMinutes: row.match_minutes,
       intervalMinutes: row.interval_minutes, revision: row.revision,
     },
     entries: entries.results.map((e) => ({ id: e.id, name: e.name, withdrawn: e.withdrawn === 1 })),

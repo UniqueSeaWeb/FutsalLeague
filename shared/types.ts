@@ -14,6 +14,8 @@ export interface Tournament {
   startMin: number;
   endMin: number;
   courts: number;
+  /** コート1から順の名前。空文字か要素がないコートは、番号で「コート1」と示す */
+  courtNames: string[];
   matchMinutes: number;
   intervalMinutes: number;
   /** データが更新されるたびに増える番号 */

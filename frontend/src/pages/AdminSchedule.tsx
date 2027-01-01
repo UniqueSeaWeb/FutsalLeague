@@ -7,6 +7,7 @@ import type { Match, MatchInput, ScheduleInput, Tournament } from '../../../shar
 import { api, errorMessage } from '../api';
 import { useTitle } from '../hooks';
 import { Dialog, Field, Icon, Name, Notice, useAction, useFeedback, type ToastKind } from '../ui';
+import { CourtName, courtText } from './CourtName';
 import { useTournamentContext } from './context';
 
 /** 空欄は「自動」 */
@@ -165,7 +166,7 @@ export function AdminSchedule({ onEdit, onClose }: { onEdit: () => void; onClose
                 ? <Field label="組み直しの開始">{(p) => <input {...p} type="time" required value={restart} onChange={(e) => setRestart(e.target.value)} />}</Field>
                 : <Field label="開始時間">{(p) => <input {...p} type="time" required value={start} onChange={(e) => setStart(e.target.value)} />}</Field>}
               <Field label="終了時間">{(p) => <input {...p} type="time" required value={end} onChange={(e) => setEnd(e.target.value)} />}</Field>
-              <Field label="コート数">{(p) => <input {...p} type="number" inputMode="numeric" required min={1} max={10} value={courts} onChange={(e) => setCourts(e.target.value)} />}</Field>
+              <Field label="コート数" hint="名前は「管理」で決められます。">{(p) => <input {...p} type="number" inputMode="numeric" required min={1} max={10} value={courts} onChange={(e) => setCourts(e.target.value)} />}</Field>
               <Field label="試合時間（分）">{(p) => <input {...p} type="number" inputMode="numeric" min={3} max={120} placeholder="自動" value={matchMin} onChange={(e) => setMatchMin(e.target.value)} />}</Field>
               <Field label="インターバル（分）">{(p) => <input {...p} type="number" inputMode="numeric" min={0} max={120} placeholder="自動" value={interval} onChange={(e) => setInterval(e.target.value)} />}</Field>
               <Field label="1チームの試合数">{(p) => <input {...p} type="number" inputMode="numeric" min={1} max={30} placeholder="自動" value={games} onChange={(e) => setGames(e.target.value)} />}</Field>
@@ -214,7 +215,7 @@ export function AdminSchedule({ onEdit, onClose }: { onEdit: () => void; onClose
               const c = conflicts.get(m.id);
               return (
                 <li key={m.id} className={`row${c ? ' has-conflict' : ''}`}>
-                  <span className="row-time"><span className="num">{formatTime(m.startMin)}</span><span className="muted num">〜{formatTime(m.startMin + m.durationMin)}</span><span className="muted">コート{m.court}</span></span>
+                  <span className="row-time"><span className="num">{formatTime(m.startMin)}</span><span className="muted num">〜{formatTime(m.startMin + m.durationMin)}</span><span className="muted"><CourtName court={m.court} lines={2} /></span></span>
                   <span className="row-main">
                     <strong><Name text={nameOf(m.homeEntryId)} /> {recorded(m) ? <span className="num">{score.home}-{score.away}</span> : <span className="versus">対</span>} <Name text={nameOf(m.awayEntryId)} /></strong>
                     {m.finished && <span className="muted">結果確定</span>}
@@ -242,7 +243,7 @@ function DraftList({ matches, nameOf }: { matches: MatchInput[]; nameOf: (id: st
           <h4 className="num">{formatTime(t)}<span className="until">〜{formatTime(t + matches.find((m) => m.startMin === t)!.durationMin)}</span></h4>
           <ul>
             {matches.filter((m) => m.startMin === t).map((m) => (
-              <li key={m.court} className="draft-match"><span className="muted">コート{m.court}</span><span className="draft-teams"><Name text={nameOf(m.homeEntryId)} /> <span className="versus">対</span> <Name text={nameOf(m.awayEntryId)} /></span></li>
+              <li key={m.court} className="draft-match"><span className="muted"><CourtName court={m.court} /></span><span className="draft-teams"><Name text={nameOf(m.homeEntryId)} /> <span className="versus">対</span> <Name text={nameOf(m.awayEntryId)} /></span></li>
             ))}
           </ul>
         </li>
@@ -328,7 +329,11 @@ function MatchDialog({ match, recorded, onClose }: { match: Match | null; record
           <div className="form-grid form-grid-3">
             <Field label="開始時間">{(p) => <input {...p} type="time" required value={time} onChange={(e) => setTime(e.target.value)} />}</Field>
             <Field label="試合時間（分）">{(p) => <input {...p} type="number" inputMode="numeric" required min={1} max={120} value={duration} onChange={(e) => setDuration(e.target.value)} />}</Field>
-            <Field label="コート">{(p) => <input {...p} type="number" inputMode="numeric" required min={1} max={10} value={court} onChange={(e) => setCourt(e.target.value)} />}</Field>
+            <Field label="コート">{(p) => (
+              <select {...p} value={court} onChange={(e) => setCourt(e.target.value)}>
+                {Array.from({ length: 10 }, (_, i) => <option key={i} value={i + 1}>{courtText(tournament.courtNames, i + 1)}</option>)}
+              </select>
+            )}</Field>
           </div>
           {conflict && <Notice kind="warn"><p>この時間は、{[conflict.team && '同じチームの試合', conflict.court && '同じコートの試合'].filter(Boolean).join('と')}が重なっています。</p></Notice>}
         </div>

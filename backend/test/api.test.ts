@@ -70,6 +70,30 @@ describe('大会の作成', () => {
   });
 });
 
+describe('コート名', () => {
+  it('大会ごとに決められ、空欄は残し、次に作る大会へ引き継ぐ', async () => {
+    const id = await setup();
+    const names = ['クラブハウス側', '', 'クラブハウス逆側'];
+    expect((await adm('PATCH', `/admin/tournaments/${id}`, { courtNames: [' クラブハウス側 ', ' ', 'クラブハウス逆側'] })).status).toBe(200);
+    expect((await detail(id)).tournament.courtNames).toEqual(names);
+    // ほかの項目の変更や対戦表の保存では消えない
+    await adm('PATCH', `/admin/tournaments/${id}`, { name: '改名' });
+    await adm('PUT', `/admin/tournaments/${id}/schedule`, await makeSchedule(id));
+    expect((await detail(id)).tournament).toMatchObject({ name: '改名', courts: 2, courtNames: names });
+    const next = await setup();
+    expect((await detail(next)).tournament.courtNames).toEqual(names);
+    await adm('PATCH', `/admin/tournaments/${next}`, { courtNames: [] });
+    expect((await detail(id)).tournament.courtNames).toEqual(names);
+  });
+  it('重複、長すぎる名前、管理者以外の変更は受け付けない', async () => {
+    const id = await setup();
+    for (const courtNames of [['A', 'A'], ['あ'.repeat(13)], [1], 'A', Array(11).fill('')]) {
+      expect((await adm('PATCH', `/admin/tournaments/${id}`, { courtNames })).status).toBe(400);
+    }
+    expect((await call('PATCH', `/admin/tournaments/${id}`, { courtNames: ['A'] })).status).toBe(401);
+  });
+});
+
 describe('過去のメンバー', () => {
   it('同じ名前のチームの過去のメンバーを返し、まとめて登録できる', async () => {
     const old = (await detail(await setup(['過去A', '過去B']))).entries;
