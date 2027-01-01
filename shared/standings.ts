@@ -47,7 +47,7 @@ function compare(a: TeamStanding, b: TeamStanding): number {
 
 type Detail = Pick<TournamentDetail, 'entries' | 'members' | 'matches' | 'goals'>;
 
-/** 結果が入っている試合だけを集計したチーム順位 */
+/** 終了が確定した試合だけを集計したチーム順位 */
 export function teamStandings({ entries, matches, goals }: Detail): TeamStanding[] {
   const rows = new Map<string, TeamStanding>(
     entries.map((entry) => [
@@ -89,7 +89,7 @@ export function teamStandings({ entries, matches, goals }: Detail): TeamStanding
   return sorted;
 }
 
-/** 結果が入っている試合だけを集計した個人得点ランキング（オウンゴールは含めない） */
+/** 終了が確定した試合だけを集計した個人得点ランキング（オウンゴールは含めない） */
 export function scorerStandings({ entries, members, matches, goals }: Detail): ScorerStanding[] {
   const finished = new Set(matches.filter((m) => m.finished).map((m) => m.id));
   const counts = new Map<string, number>();

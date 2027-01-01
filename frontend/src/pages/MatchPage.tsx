@@ -28,13 +28,33 @@ export function MatchPage() {
   const memberName = new Map(members.map((m) => [m.id, m.name]));
   const scorer = (g: Goal) =>
     g.ownGoal ? 'オウンゴール' : g.memberId ? memberName.get(g.memberId) ?? '不明' : '得点者の記録なし';
-  const editable = canEditScores;
+  const editable = canEditScores && !match.finished;
 
-  // 得点のない試合は、0-0で終わったのか、まだ行っていないのかを区別する
-  const setDraw = (finished: boolean) => run(
-    async () => { await api('PUT', `/matches/${match.id}/finished`, { finished }, { retry: true }); await refresh(); },
-    finished ? '0-0の引き分けで記録しました' : '0-0の記録を取り消しました',
-  );
+  const setFinished = async (finished: boolean) => {
+    const ok = await confirm(finished
+      ? {
+          title: '試合結果を確定しますか',
+          body: (
+            <>
+              <p className="confirm-score">
+                <Name text={nameOf(match.homeEntryId)} lines={2} /><span className="num">{score.home}-{score.away}</span><Name text={nameOf(match.awayEntryId)} lines={2} />
+              </p>
+              <p>確定すると順位と得点ランキングに反映されます。</p>
+            </>
+          ),
+          action: '結果を確定する',
+        }
+      : {
+          title: '確定を取り消しますか',
+          body: <p>もう一度確定するまで、この試合は順位と得点ランキングから外れます。</p>,
+          action: '確定を取り消す',
+        });
+    if (!ok) return;
+    await run(
+      async () => { await api('PUT', `/matches/${match.id}/finished`, { finished }, { retry: true }); await refresh(); },
+      finished ? '結果を確定しました' : '確定を取り消しました',
+    );
+  };
   const removeGoal = async (g: Goal) => {
     const ok = await confirm({
       title: '得点を取り消しますか',
@@ -64,7 +84,7 @@ export function MatchPage() {
       <p className="match-meta">
         <span className="num">{formatTime(match.startMin)}〜{formatTime(match.startMin + match.durationMin)}</span>
         <span>コート<span className="num">{match.court}</span></span>
-        <strong>{match.finished ? '入力済み' : '未入力'}</strong>
+        <strong>{match.finished ? '結果確定' : list.length ? '試合中' : '試合前'}</strong>
       </p>
       <div className="court scoreboard">
         <CourtLines />
@@ -72,21 +92,26 @@ export function MatchPage() {
         {half(match.awayEntryId, score.away)}
       </div>
 
-      {!canEditScores && (
+      {!canEditScores && !match.finished && (
         <Notice>
           <p>{tournament.status === 'finished' ? '大会が終了したため、得点は入力できません。' : '大会が始まると得点を入力できます。'}</p>
         </Notice>
       )}
-      {editable && list.length === 0 && (
-        <button type="button" className="btn btn-wide" disabled={pending} onClick={() => setDraw(!match.finished)}>
-          <Icon name={match.finished ? 'close' : 'check'} />{match.finished ? '0-0の記録を取り消す' : '0-0の引き分けで記録する'}
+      {editable && (
+        <button type="button" className="btn btn-primary btn-wide" disabled={pending} onClick={() => setFinished(true)}>
+          <Icon name="check" />試合結果を確定する
+        </button>
+      )}
+      {canEditScores && match.finished && (
+        <button type="button" className="btn btn-wide" disabled={pending} onClick={() => setFinished(false)}>
+          <Icon name="unlock" />確定を取り消して直す
         </button>
       )}
 
       <section className="stack-tight card" aria-labelledby="goals">
         <h2 id="goals">得点の記録</h2>
         {list.length === 0 && (
-          <p className="muted">{editable && !match.finished ? '得点が入ったら、上のチームを押して追加してください。順位にすぐ反映されます。' : '得点はありません。'}</p>
+          <p className="muted">{editable ? '得点が入ったら、上のチームを押して追加してください。' : '得点はありません。'}</p>
         )}
         <ol className="rows">
           {list.map((g) => (

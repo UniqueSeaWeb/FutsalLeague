@@ -45,8 +45,8 @@ function TournamentView({ id }: { id: string }) {
           <p className="title-name"><Phrased text={tournament.name} /></p>
           {detail.matches.length > 0 && (
             <div className="title-progress">
-              <progress aria-label="結果を入力した試合" max={detail.matches.length} value={finished} />
-              <p><span className="num">{finished}</span> / <span className="num">{detail.matches.length}</span> 試合入力済み</p>
+              <progress aria-label="終了した試合" max={detail.matches.length} value={finished} />
+              <p><span className="num">{finished}</span> / <span className="num">{detail.matches.length}</span> 試合終了</p>
             </div>
           )}
         </div>
@@ -72,18 +72,22 @@ function TournamentView({ id }: { id: string }) {
 function MatchCard({ match, mine }: { match: Match; mine: string }) {
   const { detail, nameOf } = useTournamentContext();
   const score = scoreOf(match, detail.goals);
+  const started = match.finished || score.home + score.away > 0;
   const side = (id: string) => (
     <span className={`team${id === mine ? ' mine' : ''}`}><Name text={nameOf(id)} lines={2} /></span>
   );
   return (
     <Link
-      className="match-card"
+      className={`match-card${match.finished ? ' is-finished' : started ? ' is-live' : ''}`}
       to={`/t/${detail.tournament.id}/matches/${match.id}`}
     >
-      <span className="match-head">コート<span className="num">{match.court}</span></span>
+      <span className="match-head">
+        <span>コート<span className="num">{match.court}</span></span>
+        {started && <span className="match-state">{match.finished ? '確定' : '試合中'}</span>}
+      </span>
       {side(match.homeEntryId)}
       <span className="score">
-        {match.finished
+        {started
           ? <span className="num">{score.home}<span className="dash">-</span>{score.away}</span>
           : <span className="versus">対</span>}
       </span>
