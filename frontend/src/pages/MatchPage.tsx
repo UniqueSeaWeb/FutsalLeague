@@ -126,12 +126,12 @@ export function MatchPage() {
               <div key={entryId}>
                 <h3><Name text={nameOf(entryId)} lines={2} /></h3>
                 <ol>
-                  {list.filter((g) => g.entryId === entryId).map((g, i) => {
-                    const row = <><span className="num">{i + 1}</span><Name text={scorer(g)} lines={2} /></>;
+                  {list.filter((g) => g.entryId === entryId).map((g) => {
+                    const row = <Name text={scorer(g)} lines={2} />;
                     return (
                       <li key={g.id}>
                         {editable ? (
-                          <button type="button" className="btn goal" disabled={pending} onClick={() => setScoring({ entryId, goal: g })}>
+                          <button type="button" className="goal" disabled={pending} onClick={() => setScoring({ entryId, goal: g })}>
                             {row}<span className="sr-only">を変更する</span><Icon name="pencil" />
                           </button>
                         ) : <div className="goal">{row}</div>}

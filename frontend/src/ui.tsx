@@ -218,6 +218,7 @@ function Toast({ message, kind, onClose }: { message: string; kind: ToastKind; o
   const ref = useRef<HTMLDivElement>(null);
   const before = useRef<HTMLElement | null>(null);
   const [held, setHeld] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   useLayoutEffect(() => {
     ref.current?.showPopover?.();
     // 押したボタンが削除で消えると、キーボードや読み上げの位置が失われるので本文へ戻す
@@ -226,18 +227,24 @@ function Toast({ message, kind, onClose }: { message: string; kind: ToastKind; o
   // 指している間や、閉じるボタンにフォーカスがある間は消さない。失敗は見逃すと困るので、閉じるまで残す
   useEffect(() => {
     if (held || kind === 'error') return;
-    const timer = setTimeout(onClose, kind === 'warn' ? 10000 : 5000);
+    const timer = setTimeout(() => setLeaving(true), kind === 'warn' ? 10000 : 5000);
     return () => clearTimeout(timer);
-  }, [held, kind, onClose]);
+  }, [held, kind]);
+  // 上へ戻る動き（styles.css の .is-leaving）が終わってから消す
+  useEffect(() => {
+    if (!leaving) return;
+    const timer = setTimeout(onClose, 200);
+    return () => clearTimeout(timer);
+  }, [leaving, onClose]);
   return (
     <div
-      ref={ref} popover="manual" role="region" aria-label="お知らせ" className={`toast toast-${kind}`}
+      ref={ref} popover="manual" role="region" aria-label="お知らせ" className={`toast toast-${kind}${leaving ? ' is-leaving' : ''}`}
       onPointerEnter={() => setHeld(true)} onPointerLeave={() => setHeld(false)}
       onFocus={(e) => { before.current = e.relatedTarget as HTMLElement | null; setHeld(true); }} onBlur={() => setHeld(false)}
     >
       <Icon name={kind === 'success' ? 'check' : 'exclaim'} />
       <p aria-hidden="true">{message}</p>
-      <button type="button" aria-label="お知らせを閉じる" onClick={() => { before.current?.focus({ preventScroll: true }); onClose(); }}><Icon name="close" /></button>
+      <button type="button" aria-label="お知らせを閉じる" onClick={() => { before.current?.focus({ preventScroll: true }); setLeaving(true); }}><Icon name="close" /></button>
     </div>
   );
 }

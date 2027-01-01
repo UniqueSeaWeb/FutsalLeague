@@ -267,7 +267,23 @@ fieldset { min-width: 0; padding: 0; border: 0; }
 .notice-warn { background: var(--accent-pale); }
 .notice-error { background: var(--danger-pale); color: var(--danger); }
 /* 登録・更新は緑、削除・取り消しは青、注意は黄、失敗は赤 */
-.toast { --tone: #4ca85a; position: fixed; inset: auto 16px calc(var(--tab-height) + 16px + var(--safe-bottom)); display: flex; align-items: flex-start; gap: 8px; width: auto; max-width: 480px; margin: 0 auto; padding: 8px 8px 8px 24px; border: 0; background: #d7eede; color: var(--text); font-weight: 700; line-height: 24px; pointer-events: none; }
+/* 画面の上から降りてくる、横幅いっぱいの帯。中身の左右は本文にそろえる */
+.toast {
+  --tone: #4ca85a;
+  --side: max(0px, (100% - var(--width)) / 2);
+  position: fixed; inset: 0 0 auto; display: flex; align-items: flex-start; gap: 8px; width: 100%; max-width: none; margin: 0; border: 0;
+  padding: calc(8px + env(safe-area-inset-top, 0px)) calc(var(--side) + var(--right) - 8px) 8px calc(var(--side) + var(--left));
+  background: #d7eede; color: var(--text); font-weight: 700; line-height: 24px; pointer-events: none;
+  transition: opacity .32s ease-out, transform .32s cubic-bezier(.2, .8, .2, 1);
+  @starting-style { opacity: 0; }
+  @media (prefers-reduced-motion: no-preference) { @starting-style { transform: translateY(-100%); } }
+  @media (prefers-reduced-motion: reduce) { transition-duration: .1s; }
+}
+.toast.is-leaving {
+  opacity: 0;
+  transition: opacity .2s ease-in, transform .2s ease-in;
+  @media (prefers-reduced-motion: no-preference) { transform: translateY(-100%); }
+}
 .toast-info { --tone: #3f8fc1; background: #d4e8f1; }
 .toast-warn { --tone: #e79f33; background: #faeccf; }
 .toast-error { --tone: var(--danger); background: #fae5e4; }
@@ -277,7 +293,6 @@ fieldset { min-width: 0; padding: 0; border: 0; }
 @media (hover: hover) { .toast button:hover { background: rgb(0 0 0 / .2); } }
 /* ダイアログを開いている間は、後ろの要素とみなされて押せないため隠す */
 body:has(dialog:modal) .toast button { display: none; }
-@media (min-width: 800px) { .toast { bottom: 24px; } }
 
 /* ---- 一覧 ---- */
 .rows.card { padding-block: 8px; }
@@ -416,12 +431,13 @@ button.half:focus-visible { outline-offset: -8px; }
 /* コートと同じく左右に分け、チームごとの得点順に並べる */
 .goal-lists { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; max-width: 800px; }
 .goal-lists h3 { padding-bottom: 8px; border-bottom: 2px solid var(--line); font-size: 14px; }
-.goal-lists ol { display: grid; gap: 8px; padding-top: 8px; }
-.goal { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 40px; font-size: 15px; font-weight: 700; line-height: 24px; text-align: left; }
-.goal > .num { min-width: 16px; font-size: 18px; color: var(--teal-dark); text-align: center; }
+.goal-lists li + li { border-top: 1px solid var(--line); }
+.goal { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 8px 0; border: 0; background: none; font-size: 15px; font-weight: 700; line-height: 24px; text-align: left; }
+button.goal { cursor: pointer; }
+@media (hover: hover) { button.goal:hover .name-2 { text-decoration: underline; text-underline-offset: 4px; } }
+button.goal:active { opacity: .6; }
 .goal > .name-2 { flex: 1; min-width: 0; }
-.goal.btn { min-height: 48px; padding: 8px; }
-.goal .icon { width: 16px; height: 16px; }
+.goal .icon { width: 16px; height: 16px; color: var(--teal); }
 .confirm-score { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; padding: 16px; border-radius: 8px; background: var(--floor-pale); font-size: 18px; font-weight: 700; text-align: center; }
 .confirm-score .num { margin-inline: 8px; font-size: 40px; line-height: 48px; }
 .scorer-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
@@ -480,7 +496,7 @@ tr.top > * { padding-block: 16px; }
 tr.top th { font-size: 20px; line-height: 32px; }
 tr.top td.rank { color: var(--accent); font-size: 48px; line-height: 48px; }
 tr.top td.point { color: #fff; font-size: 32px; line-height: 32px; }
-tr.top .sub { color: var(--floor-pale); }
+tr.top :is(.sub, .muted) { color: var(--floor-pale); }
 tr.mine:not(.top) { background: var(--accent-pale); }
 tr.mine > * { border-block: 2px solid var(--accent); }
 tbody th .my-tag { display: table; }
