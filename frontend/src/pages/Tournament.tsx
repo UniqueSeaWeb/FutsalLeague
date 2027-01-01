@@ -8,7 +8,7 @@ import { useMyTeam, useNow, useTitle, useTournament } from '../hooks';
 import { formatDate, Icon, LoadError, Loading, Name, Notice, Phrased, StatusTag } from '../ui';
 import { AdminSchedule } from './AdminSchedule';
 import { useTournamentContext, type TournamentContext } from './context';
-import { MyTag, MyTeamCard } from './MyTeam';
+import { MyTeamCard } from './MyTeam';
 import { UnconfirmedMatches } from './UnconfirmedMatches';
 
 export function TournamentLayout() {
@@ -92,16 +92,13 @@ function MatchCard({ match, now }: { match: Match; now: Date }) {
       className={`match-card${isMine ? ' is-mine' : ''}${late ? ' is-late' : started && !match.finished ? ' is-live' : ''}`}
       to={`/t/${detail.tournament.id}/matches/${match.id}`}
     >
-      <span className="match-head">
-        <span>コート<span className="num">{match.court}</span></span>
-        {isMine && <MyTag />}
-        {state && <span className="match-state">{state}</span>}
-      </span>
+      <span className="match-court">コート<span className="num">{match.court}</span>{isMine && <span className="sr-only">マイチームの試合</span>}</span>
       {side(match.homeEntryId, score.home, score.away)}
       <span className="score">
         {started
           ? <span className="num">{score.home}<span className="dash">-</span>{score.away}</span>
           : <span className="versus">対</span>}
+        {state && <span className="match-state">{state}</span>}
       </span>
       {side(match.awayEntryId, score.away, score.home)}
     </Link>

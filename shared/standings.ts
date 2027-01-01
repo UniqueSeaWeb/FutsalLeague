@@ -3,6 +3,8 @@ import type { Entry, Goal, Match, Member, TournamentDetail } from './types';
 const WIN_POINTS = 3;
 const DRAW_POINTS = 1;
 
+export type Result = 'win' | 'draw' | 'loss';
+
 export interface TeamStanding {
   rank: number | null;
   entry: Entry;
@@ -10,6 +12,8 @@ export interface TeamStanding {
   won: number;
   drawn: number;
   lost: number;
+  /** 試合順の勝敗（星取表） */
+  results: Result[];
   points: number;
   /** ポイント = 勝ち点 ÷ 試合数。未消化なら null */
   average: number | null;
@@ -53,13 +57,13 @@ export function teamStandings({ entries, matches, goals }: Detail): TeamStanding
     entries.map((entry) => [
       entry.id,
       {
-        rank: null, entry, played: 0, won: 0, drawn: 0, lost: 0, points: 0,
+        rank: null, entry, played: 0, won: 0, drawn: 0, lost: 0, results: [], points: 0,
         average: null, goalsFor: 0, goalsAgainst: 0, goalDiff: 0,
       },
     ]),
   );
 
-  for (const match of matches) {
+  for (const match of [...matches].sort((a, b) => a.startMin - b.startMin)) {
     if (!match.finished) continue;
     const score = scoreOf(match, goals);
     const sides = [
@@ -73,9 +77,9 @@ export function teamStandings({ entries, matches, goals }: Detail): TeamStanding
       row.goalsFor += scored;
       row.goalsAgainst += conceded;
       row.goalDiff += scored - conceded;
-      if (scored > conceded) { row.won++; row.points += WIN_POINTS; }
-      else if (scored === conceded) { row.drawn++; row.points += DRAW_POINTS; }
-      else row.lost++;
+      if (scored > conceded) { row.won++; row.points += WIN_POINTS; row.results.push('win'); }
+      else if (scored === conceded) { row.drawn++; row.points += DRAW_POINTS; row.results.push('draw'); }
+      else { row.lost++; row.results.push('loss'); }
     }
   }
 

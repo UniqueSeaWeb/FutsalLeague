@@ -118,10 +118,13 @@ export function MatchPage() {
         {list.length === 0 && (
           <p className="muted">{editable ? '得点が入ったら、上のチームを押して追加してください。' : '得点はありません。'}</p>
         )}
-        <ol className="rows">
+        {list.length > 0 && (
+          <p className="goal-sides" aria-hidden="true"><Name text={nameOf(match.homeEntryId)} /><Name text={nameOf(match.awayEntryId)} /></p>
+        )}
+        <ol className="goals">
           {list.map((g) => (
             <li key={g.id} className={`goal ${g.entryId === match.homeEntryId ? 'goal-home' : 'goal-away'}`}>
-              <span className="row-main"><strong><Name text={scorer(g)} /></strong><span className="muted"><Name text={nameOf(g.entryId)} /></span></span>
+              <span className="sr-only">{nameOf(g.entryId)}</span><strong><Name text={scorer(g)} /></strong>
               {editable && (
                 <button type="button" className="btn-icon" disabled={pending} aria-label={`${nameOf(g.entryId)} ${scorer(g)}の得点を取り消す`} onClick={() => removeGoal(g)}>
                   <Icon name="trash" />

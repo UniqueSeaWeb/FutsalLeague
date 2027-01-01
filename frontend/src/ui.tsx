@@ -3,6 +3,7 @@ import {
   type ReactNode,
 } from 'react';
 import { dateText } from '../../shared/date';
+import type { Result } from '../../shared/standings';
 import type { TournamentStatus } from '../../shared/types';
 import { errorMessage } from './api';
 import { splitPhrases } from './phrases';
@@ -38,6 +39,19 @@ export function Icon({ name }: { name: IconName }) {
     <svg className="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
       <path d={ICONS[name]} />
     </svg>
+  );
+}
+
+/** 星取表の印。○勝ち △引き分け ●負け */
+export function Marks({ results }: { results: Result[] }) {
+  return (
+    <span className="marks" aria-hidden="true">
+      {results.map((r, i) => (
+        <svg key={i} className={`mark mark-${r}`} viewBox="0 0 16 16" focusable="false">
+          {r === 'draw' ? <path d="M8 3l5.5 9.5h-11z" /> : <circle cx="8" cy="8" r="5" />}
+        </svg>
+      ))}
+    </span>
   );
 }
 
