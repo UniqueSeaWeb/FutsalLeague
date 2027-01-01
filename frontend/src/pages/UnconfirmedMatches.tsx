@@ -1,22 +1,21 @@
 import { Link } from 'react-router';
 import { formatTime, isPast } from '../../../shared/date';
-import { useMyTeam, useNow } from '../hooks';
+import { useNow } from '../hooks';
 import { Icon, Name } from '../ui';
 import { useTournamentContext } from './context';
 
 const SHOWN = 3;
 
-/** 終了予定を過ぎても結果が確定していない試合を知らせる。自分のチームを選んでいれば、その試合だけにする */
+/** 終了予定を過ぎても結果が確定していない試合を知らせる。マイチームを登録していれば、その試合だけにする */
 export function UnconfirmedMatches() {
-  const { detail, nameOf } = useTournamentContext();
+  const { detail, nameOf, mine } = useTournamentContext();
   const { tournament, matches } = detail;
-  const [mine] = useMyTeam(tournament.id);
   const now = useNow();
   if (tournament.status !== 'active') return null;
 
   const late = matches.filter((m) => !m.finished && isPast(tournament.heldOn, m.startMin + m.durationMin, now));
   const own = late.filter((m) => m.homeEntryId === mine || m.awayEntryId === mine);
-  const list = detail.entries.some((e) => e.id === mine) ? own : late;
+  const list = mine ? own : late;
   if (list.length === 0) return null;
 
   return (

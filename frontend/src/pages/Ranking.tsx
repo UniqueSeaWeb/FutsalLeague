@@ -1,15 +1,15 @@
 import { scorerStandings, teamStandings } from '../../../shared/standings';
-import { useMyTeam, useTitle } from '../hooks';
+import { useTitle } from '../hooks';
 import { Icon, Name } from '../ui';
 import { useTournamentContext } from './context';
+import { MyTag } from './MyTeam';
 import { UnconfirmedMatches } from './UnconfirmedMatches';
 
 const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
 
 export function RankingPage() {
-  const { detail } = useTournamentContext();
+  const { detail, mine } = useTournamentContext();
   useTitle(`チームランキング - ${detail.tournament.name}`);
-  const [mine] = useMyTeam(detail.tournament.id);
   const rows = teamStandings(detail);
   const final = detail.tournament.status === 'finished';
   // 同順位で4チーム以上が並ぶときは、一部だけを表彰台に載せない
@@ -31,7 +31,7 @@ export function RankingPage() {
         <div className="podium" aria-hidden="true">
           {podium.map((r) => (
             <div key={r.entry.id} className={`step step-${r.rank}`}>
-              <p className="step-name"><Name text={r.entry.name} lines={2} /></p>
+              <p className={`step-name${r.entry.id === mine ? ' mine' : ''}`}><Name text={r.entry.name} lines={2} /></p>
               <p className="step-base"><span className="num">{r.rank}</span><span><span className="num">{r.average?.toFixed(2)}</span>pt</span></p>
             </div>
           ))}
@@ -52,7 +52,7 @@ export function RankingPage() {
               <tr key={r.entry.id} className={`${r.rank === 1 ? 'top' : ''}${r.entry.id === mine ? ' mine' : ''}`}>
                 <td className="num rank"><span>{r.rank ?? '-'}</span></td>
                 <th scope="row">
-                  <Name text={r.entry.name} lines={2} />{r.entry.withdrawn && <span className="muted">（棄権）</span>}
+                  {r.entry.id === mine && <MyTag />}<Name text={r.entry.name} lines={2} />{r.entry.withdrawn && <span className="muted">（棄権）</span>}
                   <span className="sub narrow">{r.won}勝{r.drawn}分{r.lost}敗</span>
                 </th>
                 {/* 狭い画面では、右側の列の代わりに計算の元になる数を小さく添える */}
@@ -74,9 +74,8 @@ export function RankingPage() {
 }
 
 export function ScorersPage() {
-  const { detail } = useTournamentContext();
+  const { detail, mine } = useTournamentContext();
   useTitle(`個人得点ランキング - ${detail.tournament.name}`);
-  const [mine] = useMyTeam(detail.tournament.id);
   const rows = scorerStandings(detail);
   return (
     <>

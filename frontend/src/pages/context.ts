@@ -8,5 +8,11 @@ export interface TournamentContext {
   canEditMembers: boolean;
   canEditScores: boolean;
   nameOf: (entryId: string) => string;
+  /** マイチームのID。未登録なら空文字 */
+  mine: string;
+  setMine: (entryId: string) => void;
+  /** 対戦表をマイチームの試合だけにする */
+  onlyMine: boolean;
+  setOnlyMine: (value: boolean) => void;
 }
 export const useTournamentContext = () => useOutletContext<TournamentContext>();

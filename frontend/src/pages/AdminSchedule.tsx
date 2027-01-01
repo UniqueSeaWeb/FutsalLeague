@@ -184,7 +184,7 @@ export function AdminSchedule({ onEdit, onClose }: { onEdit: () => void; onClose
               const c = conflicts.get(m.id);
               return (
                 <li key={m.id} className={`row${c ? ' has-conflict' : ''}`}>
-                  <span className="row-time"><span className="num">{formatTime(m.startMin)}</span><span className="muted">コート{m.court}</span></span>
+                  <span className="row-time"><span className="num">{formatTime(m.startMin)}</span><span className="muted num">〜{formatTime(m.startMin + m.durationMin)}</span><span className="muted">コート{m.court}</span></span>
                   <span className="row-main">
                     <strong><Name text={nameOf(m.homeEntryId)} /> {recorded(m) ? <span className="num">{score.home}-{score.away}</span> : <span className="versus">対</span>} <Name text={nameOf(m.awayEntryId)} /></strong>
                     {m.finished && <span className="muted">結果確定</span>}
@@ -209,7 +209,7 @@ function DraftList({ matches, nameOf }: { matches: MatchInput[]; nameOf: (id: st
     <ol className="timeline timeline-compact">
       {times.map((t) => (
         <li key={t}>
-          <h4 className="num">{formatTime(t)}</h4>
+          <h4 className="num">{formatTime(t)}<span className="until">〜{formatTime(t + matches.find((m) => m.startMin === t)!.durationMin)}</span></h4>
           <ul>
             {matches.filter((m) => m.startMin === t).map((m) => (
               <li key={m.court} className="draft-match"><span className="muted">コート{m.court}</span><span className="draft-teams"><Name text={nameOf(m.homeEntryId)} /> <span className="versus">対</span> <Name text={nameOf(m.awayEntryId)} /></span></li>

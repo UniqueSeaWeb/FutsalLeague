@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { TournamentDetail } from '../../shared/types';
+import type { Entry, TournamentDetail } from '../../shared/types';
 import { api, ApiError, errorMessage } from './api';
 
 const SITE = '本社部フットサルリーグ';
@@ -71,15 +71,25 @@ export function useTournament(id: string) {
   return { detail, error, refresh };
 }
 
-/** 自分のチーム。大会ごとに端末へ保存する */
-export function useMyTeam(tournamentId: string) {
+const MY_TEAM_NAME = 'futsal-league:my-team-name';
+
+/**
+ * マイチーム。大会ごとに端末へ保存する。
+ * まだ選んでいない大会では、前に選んだチームと同じ名前のチームを使う
+ */
+export function useMyTeam(tournamentId: string, entries: Entry[]) {
   const key = `futsal-league:my-team:${tournamentId}`;
-  const [value, setValue] = useState(() => {
-    try { return localStorage.getItem(key) ?? ''; } catch { return ''; }
+  const [saved, setSaved] = useState(() => {
+    try { return { id: localStorage.getItem(key), name: localStorage.getItem(MY_TEAM_NAME) }; } catch { return { id: null, name: null }; }
   });
-  const save = (next: string) => {
-    setValue(next);
-    try { localStorage.setItem(key, next); } catch { /* 保存できなくても表示には影響しない */ }
+  const mine = entries.find((e) => (saved.id === null ? e.name === saved.name : e.id === saved.id))?.id ?? '';
+  const setMine = (id: string) => {
+    const name = entries.find((e) => e.id === id)?.name ?? null;
+    setSaved({ id, name });
+    try {
+      localStorage.setItem(key, id);
+      if (name) localStorage.setItem(MY_TEAM_NAME, name); else localStorage.removeItem(MY_TEAM_NAME);
+    } catch { /* 保存できなくても表示には影響しない */ }
   };
-  return [value, save] as const;
+  return { mine, setMine };
 }

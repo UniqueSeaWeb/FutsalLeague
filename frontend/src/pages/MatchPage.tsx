@@ -10,7 +10,7 @@ import { useTournamentContext } from './context';
 
 export function MatchPage() {
   const { matchId } = useParams();
-  const { detail, refresh, nameOf, canEditScores } = useTournamentContext();
+  const { detail, refresh, nameOf, canEditScores, mine } = useTournamentContext();
   const { tournament, members, matches, goals } = detail;
   const match = matches.find((m) => m.id === matchId);
   const [scoring, setScoring] = useState<string | null>(null);
@@ -67,7 +67,7 @@ export function MatchPage() {
   const half = (entryId: string, value: number) => {
     const body = (
       <>
-        <span className="half-team"><Name text={nameOf(entryId)} lines={2} /></span>
+        <span className={`half-team${entryId === mine ? ' mine' : ''}`}><Name text={nameOf(entryId)} lines={2} /></span>
         <span className="half-score num">{value}</span>
         {editable && <span className="half-action"><Icon name="plus" />得点を追加</span>}
       </>

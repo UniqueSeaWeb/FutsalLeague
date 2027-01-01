@@ -6,9 +6,10 @@ import { useTitle } from '../hooks';
 import { Dialog, Field, Icon, Name, Notice, useAction, useFeedback } from '../ui';
 import { AddTeamsDialog } from './AdminOverview';
 import { useTournamentContext } from './context';
+import { MyTag } from './MyTeam';
 
 export function TeamsPage() {
-  const { detail, canEditMembers, isAdmin } = useTournamentContext();
+  const { detail, canEditMembers, isAdmin, mine } = useTournamentContext();
   const { tournament, entries, members, matches } = detail;
   useTitle(`チーム - ${tournament.name}`);
   const [adding, setAdding] = useState(false);
@@ -29,10 +30,12 @@ export function TeamsPage() {
         </Notice>
       )}
       <ul className="team-grid">
-        {entries.map((e) => (
+        {/* マイチームを先頭に出す */}
+        {[...entries].sort((a, b) => Number(b.id === mine) - Number(a.id === mine)).map((e) => (
           <li key={e.id}>
-            <Link className={`team-card${e.withdrawn ? ' is-out' : ''}`} to={`/t/${tournament.id}/teams/${e.id}`}>
+            <Link className={`team-card${e.withdrawn ? ' is-out' : ''}${e.id === mine ? ' is-mine' : ''}`} to={`/t/${tournament.id}/teams/${e.id}`}>
               <span className="row-main">
+                {e.id === mine && <MyTag />}
                 <strong className="name-line"><Name text={e.name} />{e.withdrawn && <span>（棄権）</span>}</strong>
               </span>
               <span className="muted"><span className="sr-only">メンバー</span><span className="num">{members.filter((m) => m.entryId === e.id).length}</span>人</span>
@@ -98,14 +101,15 @@ function TeamSettings({ entry }: { entry: Entry }) {
 
 export function TeamPage() {
   const { entryId } = useParams();
-  const { detail, refresh, canEditMembers, isAdmin } = useTournamentContext();
+  const { detail, refresh, canEditMembers, isAdmin, mine, setMine } = useTournamentContext();
   const entry = detail.entries.find((e) => e.id === entryId);
+  const isMine = entryId === mine;
   const members = detail.members.filter((m) => m.entryId === entryId);
   const [name, setName] = useState('');
   const [editing, setEditing] = useState<Member | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const { run, pending } = useAction();
-  const { confirm } = useFeedback();
+  const { confirm, toast } = useFeedback();
   useTitle(entry ? `${entry.name}のメンバー` : 'チーム');
 
   const back = <p><Link className="back" to={`/t/${detail.tournament.id}/teams`}><Icon name="back" />チーム一覧へ戻る</Link></p>;
@@ -134,6 +138,12 @@ export function TeamPage() {
         <h1>{entry.name}{entry.withdrawn && '（棄権）'}</h1>
         <p className="muted">メンバー<span className="num">{members.length}</span>人</p>
       </div>
+      <button
+        type="button" className={`btn btn-wide${isMine ? ' btn-mine' : ''}`}
+        onClick={() => { setMine(isMine ? '' : entry.id); toast(isMine ? 'マイチームの登録を解除しました' : 'マイチームに登録しました'); }}
+      >
+        {isMine ? 'マイチームの登録を解除する' : 'マイチームに登録する'}
+      </button>
       {canEditMembers
         ? (
           <form className="inline-form card" onSubmit={(e) => { e.preventDefault(); void add(); }}>
