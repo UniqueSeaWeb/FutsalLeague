@@ -1,24 +1,29 @@
 /*
- * 緑を基調に、黄色を「マイチーム・いま必要な操作・優勝」だけに使う。
- * 指定の6色: #008673 #f2faf9 #fabf00 #fde599 #fff9e5 #003d34。ほかはそこから作った中間色。
- * 緑（--floor）の上の文字は白。黄色の文字は濃い緑（--ink）の上だけ（コントラスト確保のため）。
+ * 色はカラーガイド（brand / text / icon / bg / illust）の値だけを使い、役割ごとに割り当てる。
+ * 黄色は「マイチーム・いま必要な操作・優勝」だけに使い、上の文字は黒（白は読みにくいため不可）。
+ * トーストの地色だけは、別にいただいたトーストの見本の色。
  * 余白はすべて8pxの倍数。
  * 丸いものは押せる、四角いものは読む。面は影で浮かせず、線で区切る。
  */
 :root {
-  --floor: #008673;
-  --floor-pale: #d9eeeb;
-  --floor-hover: #bfe1dc;
-  --gym: #f2faf9;
+  --floor: #008673;       /* primary */
+  --floor-pale: #ccebe6;  /* primary-20 */
+  --floor-hover: #99d6cd; /* primary-40 */
+  --gym: #f2faf9;         /* primary-10 */
   --teal: #008673;
   --teal-dark: #003d34;
-  --ink: #003d34;
-  --ink-soft: #41645e;
-  --line: #cfe4e1;
+  --button: #006b5c;      /* primary-120。主なボタン */
+  --ink: #003d34;         /* primary-160。見出し・強調と、濃い面 */
+  --text: #2e2e2e;
+  --ink-soft: #585858;
+  --line: #ccebe6;
   --accent: #fabf00;
   --accent-soft: #fde599;
   --accent-pale: #fff9e5;
-  --danger: #b3261e;
+  --danger: #d20024;
+  --danger-pale: #ffeaea; /* cherry-20 */
+  --disabled: #d5d5d5;
+  --on-disabled: #939393;
   --num: 'Barlow Semi Condensed', 'M PLUS 2 Variable', sans-serif;
   --tab-height: 64px;
   --width: 1024px;
@@ -35,7 +40,7 @@
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scrollbar-gutter: stable; scroll-padding-block: 80px; }
 body {
   background: var(--gym);
-  color: var(--ink);
+  color: var(--text);
   font: 400 16px/1.6 'M PLUS 2 Variable', 'Hiragino Sans', 'Yu Gothic', sans-serif;
   overflow-wrap: anywhere;
   line-break: strict;
@@ -48,6 +53,8 @@ a { color: var(--teal-dark); text-underline-offset: 4px; }
 h1 { font-size: 32px; line-height: 40px; font-weight: 900; }
 h2 { font-size: 20px; line-height: 32px; font-weight: 700; }
 h3 { font-size: 18px; line-height: 24px; font-weight: 700; }
+h1, h2, h3, h4, .score, .confirm-score { color: var(--ink); }
+:is(.hero, .title-bar, .my-team, .winner) :is(h1, h2, h3) { color: inherit; }
 main:focus { outline: none; }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; box-shadow: 0 0 0 2px #fff; }
 
@@ -93,7 +100,7 @@ main:focus { outline: none; }
 
 /* ---- 大会の看板 ---- */
 .hero { position: relative; isolation: isolate; overflow: hidden; background: linear-gradient(var(--ink), var(--floor) 72%); color: #fff; }
-.hero .btn-dark { background: var(--accent); color: var(--ink); }
+.hero .btn-dark { background: var(--accent); color: var(--text); }
 .hero .btn-dark:hover { background: var(--accent-soft); }
 .hero + .hero { border-top: 8px solid var(--gym); }
 .hero-inner { display: grid; gap: 16px; max-width: var(--width); margin-inline: auto; padding: 48px 16px 0; }
@@ -106,7 +113,7 @@ main:focus { outline: none; }
 .court-lines { fill: none; stroke: #fff; stroke-width: 2; }
 .court-lines .spot { fill: #fff; stroke: none; }
 /* 夜のスタジアム（3D）。読み込めるまでは線画のコートを見せる */
-.hero:has(.floor-stadium) { background: linear-gradient(#00231e, var(--ink) 64%, var(--floor)); }
+.hero:has(.floor-stadium) { background: linear-gradient(var(--ink) 64%, var(--floor)); }
 .floor-stadium { height: 320px; }
 .floor-stadium .court-lines { transition: opacity .2s; }
 .stage { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; opacity: 0; transition: opacity .6s; }
@@ -134,8 +141,8 @@ main:focus { outline: none; }
 .title-count { margin-left: auto; white-space: nowrap; }
 .title-count .num { font-size: 18px; line-height: 24px; }
 @media (min-width: 800px) { .title-inner { padding-block: 24px; } .title-name { font-size: 28px; line-height: 40px; } }
-progress { display: block; width: 100%; height: 8px; border: 0; border-radius: 4px; overflow: hidden; appearance: none; background: rgb(255 255 255 / .32); }
-progress::-webkit-progress-bar { background: rgb(255 255 255 / .32); }
+progress { display: block; width: 100%; height: 8px; border: 0; border-radius: 4px; overflow: hidden; appearance: none; background: var(--ink); }
+progress::-webkit-progress-bar { background: var(--ink); }
 progress::-webkit-progress-value { border-radius: 4px; background: var(--accent); }
 progress::-moz-progress-bar { border-radius: 4px; background: var(--accent); }
 
@@ -161,24 +168,30 @@ progress::-moz-progress-bar { border-radius: 4px; background: var(--accent); }
 
 .tag { padding: 0 16px; border-radius: 16px; font-size: 14px; line-height: 32px; font-weight: 700; white-space: nowrap; }
 .tag-preparing { background: #fff; color: var(--teal-dark); }
-.tag-active { background: var(--accent); color: var(--ink); }
+.tag-active { background: var(--accent); color: var(--text); }
 .tag-finished { background: var(--ink); color: #fff; }
 
 /* ---- ボタンと入力 ---- */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 8px 24px; border: 0; border-radius: 24px; background: var(--floor-pale); color: var(--teal-dark); font-weight: 700; line-height: 24px; text-decoration: none; cursor: pointer; }
 .btn:has(> .icon) { padding-left: 16px; }
 .btn:hover { background: var(--floor-hover); }
-.btn-primary { background: var(--teal); color: #fff; }
-.btn-primary:hover { background: var(--teal-dark); }
+.btn-primary { background: var(--button); color: #fff; }
 .btn-dark { background: var(--ink); color: #fff; }
-.btn-dark:hover { background: var(--teal-dark); }
 .btn-plain { background: #fff; }
-.btn-danger { background: #fdeceb; color: var(--danger); }
-.btn-danger:hover { background: #fad9d7; }
+.btn-plain:hover { background: var(--floor-pale); }
+.btn-danger { background: var(--danger-pale); color: var(--danger); }
+.btn-delete { background: var(--danger); color: #fff; }
+/* スマホでは、押したあとに薄い色が残って無効に見えるので、カーソルのある端末だけにする */
+@media (hover: hover) {
+  :is(.btn-primary, .btn-dark):hover { background: var(--floor-pale); color: var(--ink); }
+  .btn-danger:hover, .actions .btn.btn-danger:hover { background: var(--danger); box-shadow: none; color: #fff; }
+  .btn-delete:hover { background: var(--danger-pale); color: var(--danger); }
+}
 .btn-wide { width: 100%; min-height: 56px; border-radius: 32px; }
-.btn:disabled, .btn-icon:disabled { opacity: .5; cursor: not-allowed; }
+.btn:disabled, .actions .btn:disabled:disabled:disabled { background: var(--disabled); box-shadow: none; color: var(--on-disabled); cursor: not-allowed; }
 .btn-icon { display: inline-grid; place-items: center; flex: none; width: 48px; height: 48px; border: 0; border-radius: 50%; background: none; color: var(--teal); cursor: pointer; }
 .btn-icon:hover { background: var(--floor-pale); }
+.btn-icon:disabled { background: none; color: var(--on-disabled); cursor: not-allowed; }
 .button-row { display: flex; flex-wrap: wrap; gap: 8px; }
 @media (prefers-reduced-motion: no-preference) {
   .btn, .account, .create-link { transition: scale .12s, background-color .12s; }
@@ -188,7 +201,7 @@ progress::-moz-progress-bar { border-radius: 4px; background: var(--accent); }
 /* 列は minmax(0, 1fr) にする。省くと、iPhoneの日付・時刻欄の固有の幅で列が画面より広がる */
 .field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; align-content: start; min-width: 0; }
 .field label, legend { font-size: 14px; line-height: 24px; font-weight: 700; }
-.field input, .field select { display: block; width: 100%; min-width: 0; max-width: 100%; height: 56px; padding: 0 16px; border: 2px solid #6b8f89; border-radius: 8px; background: #fff; text-overflow: ellipsis; }
+.field input, .field select { display: block; width: 100%; min-width: 0; max-width: 100%; height: 56px; padding: 0 16px; border: 2px solid var(--teal); border-radius: 8px; background: #fff; text-overflow: ellipsis; }
 .field input { -webkit-appearance: none; appearance: none; }
 .field input[type='number'] { appearance: textfield; }
 /* iOS Safariは、flexでないと日付・時刻の文字が上に寄る（touch-calloutはiOSだけが対応） */
@@ -199,14 +212,14 @@ progress::-moz-progress-bar { border-radius: 4px; background: var(--accent); }
 .date-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .date-row .btn { flex: none; }
 .date-input { position: relative; flex: 1 1 176px; min-width: 0; }
-.date-input span { position: absolute; inset: 0 auto 0 18px; display: flex; align-items: center; color: #55756f; pointer-events: none; }
+.date-input span { position: absolute; inset: 0 auto 0 18px; display: flex; align-items: center; color: var(--ink-soft); pointer-events: none; }
 .date-input.is-empty input:not(:focus) { color: transparent; }
 .date-input input:focus + span { display: none; }
 @media (forced-colors: active) { .date-input span { display: none; } }
 .field select { padding-right: 48px; -webkit-appearance: none; appearance: none; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23008673' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 16px center / 24px; }
 .field :is(input, select):focus-visible { border-color: var(--teal); outline: 4px solid var(--accent-soft); outline-offset: 0; box-shadow: none; }
-.field :is(input, select):disabled { background-color: #e8f1ef; color: var(--ink-soft); }
-.field input::placeholder { color: #55756f; }
+.field :is(input, select):disabled { background-color: #f0f0f0; color: var(--ink-soft); }
+.field input::placeholder { color: var(--ink-soft); }
 .hint { font-size: 14px; line-height: 24px; color: var(--ink-soft); }
 .form-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
 .form-grid .btn { justify-self: start; }
@@ -240,16 +253,16 @@ fieldset { min-width: 0; padding: 0; border: 0; }
 /* ---- お知らせ ---- */
 .notice { display: flex; gap: 8px; padding: 16px; border-radius: 8px; background: var(--floor-pale); }
 .notice-warn { background: var(--accent-pale); }
-.notice-error { background: #fdeceb; color: #8c1d18; }
+.notice-error { background: var(--danger-pale); color: var(--danger); }
 /* 登録・更新は緑、削除・取り消しは青、注意は黄、失敗は赤 */
-.toast { --tone: #4ca85a; position: fixed; inset: auto 16px calc(var(--tab-height) + 16px + var(--safe-bottom)); display: flex; align-items: flex-start; gap: 8px; width: auto; max-width: 480px; margin: 0 auto; padding: 8px 8px 8px 24px; border: 0; background: #d7eede; color: #2b2b2b; font-weight: 700; line-height: 24px; pointer-events: none; }
+.toast { --tone: #4ca85a; position: fixed; inset: auto 16px calc(var(--tab-height) + 16px + var(--safe-bottom)); display: flex; align-items: flex-start; gap: 8px; width: auto; max-width: 480px; margin: 0 auto; padding: 8px 8px 8px 24px; border: 0; background: #d7eede; color: var(--text); font-weight: 700; line-height: 24px; pointer-events: none; }
 .toast-info { --tone: #3f8fc1; background: #d4e8f1; }
 .toast-warn { --tone: #e79f33; background: #faeccf; }
-.toast-error { --tone: #c0272c; background: #fae5e4; }
+.toast-error { --tone: var(--danger); background: #fae5e4; }
 .toast p { flex: 1; min-width: 0; padding-block: 12px; }
 .toast > .icon { margin-block: 12px; padding: 4px; border-radius: 50%; background: var(--tone); color: #fff; stroke-width: 4; }
 .toast button { display: grid; place-items: center; flex: none; width: 48px; height: 48px; padding: 0; border: 0; background: none; cursor: pointer; pointer-events: auto; } /* ほかの部分は、後ろのボタンを押せるように通す */
-.toast button:hover { background: rgb(0 0 0 / .08); }
+.toast button:hover { background: rgb(0 0 0 / .2); }
 /* ダイアログを開いている間は、後ろの要素とみなされて押せないため隠す */
 body:has(dialog:modal) .toast button { display: none; }
 body:has(dialog:modal) .toast { inset: 16px 16px auto; padding-right: 24px; }
@@ -286,7 +299,7 @@ body:has(dialog:modal) .toast { inset: 16px 16px auto; padding-right: 24px; }
 .team-card > .icon { color: var(--teal); }
 
 /* ---- マイチーム ---- */
-.my-tag { justify-self: start; padding: 0 8px; border-radius: 16px; background: var(--accent); color: var(--ink); font-size: 14px; line-height: 24px; font-weight: 700; white-space: nowrap; }
+.my-tag { justify-self: start; padding: 0 8px; border-radius: 16px; background: var(--accent); color: var(--text); font-size: 14px; line-height: 24px; font-weight: 700; white-space: nowrap; }
 .my-team { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 16px; border-radius: 8px; background: var(--ink); color: #fff; }
 .my-team h2 { font-size: 24px; line-height: 32px; font-weight: 800; }
 .my-team-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -294,18 +307,18 @@ body:has(dialog:modal) .toast { inset: 16px 16px auto; padding-right: 24px; }
 .my-team-main > div { min-width: 0; }
 .my-team-rank { flex: none; color: var(--accent); font-weight: 700; }
 .my-team-rank .num { font-size: 64px; line-height: 64px; }
-.my-team-empty { gap: 16px; background: var(--accent-soft); color: var(--ink); }
+.my-team-empty { gap: 16px; background: var(--accent-soft); color: var(--text); }
 .my-team-empty h2 { font-size: 18px; line-height: 24px; margin-bottom: 8px; }
-.btn-ghost { background: none; color: #fff; box-shadow: inset 0 0 0 2px rgb(255 255 255 / .64); }
+.btn-ghost { background: none; color: #fff; box-shadow: inset 0 0 0 2px rgb(255 255 255 / .7); }
 .btn-ghost:hover { background: rgb(255 255 255 / .16); }
-.btn-mine { background: var(--accent); color: var(--ink); }
+.btn-mine { background: var(--accent); color: var(--text); }
 .btn-mine:hover { background: var(--accent-soft); }
 .next-match { display: flex; align-items: center; gap: 16px; margin-top: 8px; padding: 16px; border-radius: 8px; background: #fff; color: var(--ink); font-weight: 700; line-height: 24px; text-decoration: none; }
 .next-match:hover { background: var(--accent-pale); }
 .next-time { font-size: 32px; line-height: 40px; }
 .next-time span { font-size: 20px; }
 .choice-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 224px), 1fr)); gap: 8px; }
-.choice-list [aria-pressed='true'] { background: var(--accent); color: var(--ink); }
+.choice-list [aria-pressed='true'] { background: var(--accent); color: var(--text); }
 .segment { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0; border-radius: 24px; background: var(--floor-pale); }
 .segment label { position: relative; }
 .segment input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
@@ -330,7 +343,7 @@ body:has(dialog:modal) .toast { inset: 16px 16px auto; padding-right: 24px; }
 .match-court { display: grid; align-content: center; justify-items: center; height: 100%; border-right: 1px solid var(--line); color: var(--ink-soft); font-size: 12px; line-height: 16px; }
 .match-court .num { font-size: 20px; line-height: 24px; color: var(--ink); }
 /* 左端の色で、いまの状態を示す（文字でも添える） */
-.is-mine .match-court { background: var(--accent); color: var(--ink); }
+.is-mine .match-court { background: var(--accent); color: var(--text); }
 .is-live .match-court { background: var(--floor); color: #fff; }
 .is-late .match-court { background: var(--danger); color: #fff; }
 :is(.is-live, .is-late) .match-court .num { color: #fff; }
@@ -338,7 +351,7 @@ body:has(dialog:modal) .toast { inset: 16px 16px auto; padding-right: 24px; }
 .match-court + .team { text-align: right; }
 .team.lost { font-weight: 500; color: var(--ink-soft); }
 .team.lost.mine { color: var(--ink); }
-.half-team.mine { border-radius: 4px; background: var(--accent); color: var(--ink); box-shadow: 0 0 0 4px var(--accent); }
+.half-team.mine { border-radius: 4px; background: var(--accent); color: var(--text); box-shadow: 0 0 0 4px var(--accent); }
 .team.mine { text-decoration: underline 4px var(--accent); text-underline-offset: 4px; }
 .score { display: grid; place-items: center; text-align: center; }
 .score .num { font-size: 28px; line-height: 32px; }
@@ -404,13 +417,13 @@ button.half:focus-visible { outline-offset: -8px; }
 :is(.scorer-list, .other-goals) [aria-pressed='true'] { background: var(--teal); color: #fff; }
 
 /* ---- 順位 ---- */
-.winner { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; overflow: hidden; padding: 24px; border-radius: 8px; background: linear-gradient(#00231e, var(--ink)); color: #fff; }
+.winner { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; overflow: hidden; padding: 24px; border-radius: 8px; background: linear-gradient(var(--ink), #005045); color: #fff; }
 .winner-name { display: flex; align-items: center; gap: 16px; font-weight: 700; }
 .winner-name .icon { width: 48px; height: 48px; color: var(--accent); }
 .winner-name strong { display: block; font-size: 24px; line-height: 32px; font-weight: 900; }
 .winner-goal { display: grid; justify-items: center; align-items: end; height: min(232px, 60vw); }
 .winner-again { min-height: 48px; justify-self: end; }
-.goal-lines { height: 88%; max-width: 100%; fill: none; stroke: rgb(255 255 255 / .24); transition: opacity .2s; }
+.goal-lines { height: 88%; max-width: 100%; fill: none; stroke: rgb(255 255 255 / .5); transition: opacity .2s; }
 .goal-lines .frame { stroke: #fff; stroke-width: 8; }
 .winner.is-3d .stage { opacity: 1; }
 .winner.is-3d .goal-lines { opacity: 0; }
@@ -422,7 +435,7 @@ button.half:focus-visible { outline-offset: -8px; }
   .winner { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; padding: 32px; }
   .winner-goal { grid-column: 2; grid-row: 1 / 3; height: 304px; margin-bottom: 32px; }
   .winner-again { justify-self: start; }
-  .winner.is-3d::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgb(0 35 30 / .88) 24%, rgb(0 35 30 / 0) 56%); } /* 文字の後ろを暗くする */
+  .winner.is-3d::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgb(0 61 52 / .88) 24%, rgb(0 61 52 / 0) 56%); } /* 文字の後ろを暗くする */
   .winner-name .icon { width: 64px; height: 64px; }
   .winner-name strong { font-size: 40px; line-height: 56px; }
 }
@@ -501,15 +514,15 @@ tr > :last-child { padding-right: 16px; }
 @media (min-width: 640px) { .facts { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
 /* ---- ダイアログ ---- */
-dialog { width: max(min(328px, 100% - 32px), min(90%, 592px)); max-width: none; max-height: none; margin: auto; padding: 0; border: 0; overflow: visible; background: none; color: var(--ink); }
+dialog { width: max(min(328px, 100% - 32px), min(90%, 592px)); max-width: none; max-height: none; margin: auto; padding: 0; border: 0; overflow: visible; background: none; color: var(--text); }
 dialog:modal { overscroll-behavior: contain; }
-dialog::backdrop { background: rgb(0 61 52 / .84); overflow: hidden; overscroll-behavior: contain; }
+dialog::backdrop { background: rgb(0 61 52 / .9); overflow: hidden; overscroll-behavior: contain; }
 .dialog-panel { max-height: 90vh; max-height: 90dvh; overflow: auto; overscroll-behavior: contain; border-radius: 24px; background: #fff; }
 /* 角にかかる丸いボタン。見た目は32px、押せる範囲は48px */
 .dialog-close { position: absolute; top: -24px; right: -16px; z-index: 1; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ink); cursor: pointer; }
 .dialog-close .icon { width: 32px; height: 32px; padding: 4px; border-radius: 50%; background: var(--accent); stroke-width: 2.5; }
 .dialog-close:hover .icon { background: var(--accent-soft); }
-.dialog-panel > h1 { padding: 32px 24px 16px; font-size: 22px; line-height: 32px; }
+.dialog-panel > h1 { color: var(--ink); padding: 32px 24px 16px; font-size: 22px; line-height: 32px; }
 .draft-teams { min-width: 0; }
 .dialog-body { padding: 0 24px 32px; }
 .dialog-body > * + *:not(.stack > *) { margin-top: 16px; }
@@ -519,9 +532,7 @@ dialog::backdrop { background: rgb(0 61 52 / .84); overflow: hidden; overscroll-
 .actions .btn { min-height: 56px; border-radius: 32px; }
 .actions .btn:not(.btn-primary, .btn-delete) { background: #fff; box-shadow: inset 0 0 0 2px currentColor; }
 .actions .btn:not(.btn-primary, .btn-delete, .btn-danger, :hover) { color: var(--teal); }
-.actions .btn:not(.btn-primary, .btn-delete):hover { background: var(--floor-pale); }
-.btn-delete { background: #c0272c; color: #fff; }
-.btn-delete:hover { background: #8c1d18; }
+.actions .btn:not(.btn-primary, .btn-delete, .btn-danger):hover { background: var(--floor-pale); }
 @media (max-height: 640px) { .actions { position: static; } }
 @media (min-width: 640px) {
   dialog { width: fit-content; min-width: 480px; max-width: min(784px, 100% - 64px); }

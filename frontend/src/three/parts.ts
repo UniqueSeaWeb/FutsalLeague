@@ -7,7 +7,7 @@ import {
 // 長さの単位はメートル。コートは 20×40、原点が中央、奥が -z
 const W = 20;
 export const L = 40;
-const NIGHT = '#00231e';
+const NIGHT = '#003d34';
 export const TOWER_Z = -37; // 照明塔の位置。奥の観客席の裏
 
 /** 夜の空と、ボールに当たる光 */
@@ -19,7 +19,7 @@ export function night() {
   sun.position.set(-4, 8, 6);
   const rim = new DirectionalLight('#fabf00', 2);
   rim.position.set(6, 4, -8);
-  scene.add(sun, rim, new HemisphereLight('#d9eeeb', '#008673', 1.2));
+  scene.add(sun, rim, new HemisphereLight('#ccebe6', '#008673', 1.2));
   return scene;
 }
 
@@ -39,11 +39,11 @@ export function court() {
   const S = 40; // 1mあたりのピクセル数
   const t = texture((W + M * 2) * S, (L + M * 2) * S, (g) => {
     g.scale(S, S);
-    g.fillStyle = '#004d42';
+    g.fillStyle = '#005045';
     g.fillRect(0, 0, W + M * 2, L + M * 2);
     g.translate(M, M);
     for (let i = 0; i < 10; i++) {
-      g.fillStyle = i % 2 ? '#008673' : '#007a69';
+      g.fillStyle = i % 2 ? '#008673' : '#006b5c';
       g.fillRect(0, i * 4, W, 4);
     }
     g.strokeStyle = g.fillStyle = '#fff';
@@ -174,11 +174,11 @@ export function goal(z: number, dir: 1 | -1) {
 export function stands() {
   const group = new Group();
   const rows = 9;
-  const step = new InstancedMesh(new BoxGeometry(1, 1, 1), new MeshBasicMaterial({ color: '#003a32' }), rows * 3);
+  const step = new InstancedMesh(new BoxGeometry(1, 1, 1), new MeshBasicMaterial({ color: '#003d34' }), rows * 3);
   const at = new Object3D();
   const positions: number[] = [];
   const colors: number[] = [];
-  const palette = ['#f2faf9', '#3fb5a3', '#008673', '#fde599', '#fabf00'].map((c) => new Color(c));
+  const palette = ['#f2faf9', '#33ad9c', '#008673', '#fde599', '#fabf00'].map((c) => new Color(c));
   let seed = 7;
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647; // 毎回同じ並びにする
   const row = (i: number, x: number, z: number, sx: number, sz: number, index: number) => {
@@ -225,8 +225,8 @@ export function floodlights() {
   const glow = texture(128, 128, (g) => {
     const fill = g.createRadialGradient(64, 64, 0, 64, 64, 64);
     fill.addColorStop(0, 'rgb(255 249 229 / .88)');
-    fill.addColorStop(0.16, 'rgb(255 240 200 / .32)');
-    fill.addColorStop(1, 'rgb(255 240 200 / 0)');
+    fill.addColorStop(0.16, 'rgb(254 242 204 / .32)');
+    fill.addColorStop(1, 'rgb(254 242 204 / 0)');
     g.fillStyle = fill;
     g.fillRect(0, 0, 128, 128);
   });
@@ -238,7 +238,7 @@ export function floodlights() {
     g.fillRect(0, 0, 4, 128);
   });
   const add = { blending: AdditiveBlending, transparent: true, depthWrite: false, fog: false } as const;
-  const pole = new MeshBasicMaterial({ color: '#0b5c50' });
+  const pole = new MeshBasicMaterial({ color: '#006b5c' });
   const lamp = new MeshBasicMaterial({ color: '#fff9e5', fog: false });
   const beam = new MeshBasicMaterial({ ...add, map: fade, opacity: 0.1, side: 2 });
   const halo = new SpriteMaterial({ ...add, map: glow });

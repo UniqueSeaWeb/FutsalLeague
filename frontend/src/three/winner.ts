@@ -50,14 +50,14 @@ function goalFromBehind() {
   const half = GOAL_W / 2;
   for (const x of [-half, half]) {
     bar(GOAL_H, 0.05, '#fff', x, GOAL_H / 2, -DEPTH, null);
-    bar(DEPTH, 0.02, '#9dc4bd', x, GOAL_H, -DEPTH / 2, 'x');
+    bar(DEPTH, 0.02, '#99d6cd', x, GOAL_H, -DEPTH / 2, 'x');
     const side = mesh(DEPTH, GOAL_H, weave);
     side.position.set(x, GOAL_H / 2, -DEPTH / 2);
     side.rotation.y = Math.PI / 2;
     group.add(side);
   }
   bar(GOAL_W + 0.1, 0.05, '#fff', 0, GOAL_H, -DEPTH, 'z');
-  bar(GOAL_W, 0.02, '#9dc4bd', 0, GOAL_H, 0, 'z');
+  bar(GOAL_W, 0.02, '#99d6cd', 0, GOAL_H, 0, 'z');
   const roof = mesh(GOAL_W, DEPTH, weave);
   roof.position.set(0, GOAL_H, -DEPTH / 2);
   roof.rotation.x = Math.PI / 2;
@@ -75,7 +75,7 @@ function confetti(count: number) {
   const paper = new InstancedMesh(new PlaneGeometry(0.07, 0.1), new MeshBasicMaterial({ side: DoubleSide }), count);
   paper.instanceMatrix.setUsage(DynamicDrawUsage);
   paper.frustumCulled = false;
-  const colors = ['#fabf00', '#fde599', '#fff', '#3fb5a3', '#008673'].map((c) => new Color(c));
+  const colors = ['#fabf00', '#fde599', '#fff', '#33ad9c', '#008673'].map((c) => new Color(c));
   for (let i = 0; i < count; i++) paper.setColorAt(i, colors[i % colors.length]!);
   let seed = 11;
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -121,7 +121,7 @@ export function startWinner(host: HTMLElement, area: HTMLElement, { still, onGoa
   const pitch = new Group();
   pitch.add(court(), stands(), lights.group);
   pitch.position.z = -DEPTH - L / 2;
-  const ground = new Mesh(new PlaneGeometry(80, 24), new MeshBasicMaterial({ color: '#004d42' }));
+  const ground = new Mesh(new PlaneGeometry(80, 24), new MeshBasicMaterial({ color: '#005045' }));
   ground.rotation.x = -Math.PI / 2;
   ground.position.y = -0.03;
   const line = new Mesh(new PlaneGeometry(20, 0.1), new MeshBasicMaterial({ color: '#fff' }));
