@@ -6,7 +6,7 @@ import { scoreOf } from '../../../shared/standings';
 import type { Match, MatchInput, ScheduleInput } from '../../../shared/types';
 import { api, errorMessage } from '../api';
 import { useTitle } from '../hooks';
-import { Dialog, Field, Icon, Notice, useAction, useFeedback } from '../ui';
+import { Dialog, Field, Icon, Name, Notice, useAction, useFeedback } from '../ui';
 import { useTournamentContext } from './context';
 
 /** 空欄は「自動」 */
@@ -186,7 +186,7 @@ export function AdminSchedule({ onEdit, onClose }: { onEdit: () => void; onClose
                 <li key={m.id} className={`row${c ? ' has-conflict' : ''}`}>
                   <span className="row-time"><span className="num">{formatTime(m.startMin)}</span><span className="muted">コート{m.court}</span></span>
                   <span className="row-main">
-                    <strong>{nameOf(m.homeEntryId)} {recorded(m) ? <span className="num">{score.home}-{score.away}</span> : <span className="versus">対</span>} {nameOf(m.awayEntryId)}</strong>
+                    <strong><Name text={nameOf(m.homeEntryId)} /> {recorded(m) ? <span className="num">{score.home}-{score.away}</span> : <span className="versus">対</span>} <Name text={nameOf(m.awayEntryId)} /></strong>
                     {m.finished && <span className="muted">結果確定</span>}
                     {c && <span className="conflict"><Icon name="alert" />{[c.team && '同じチームの試合', c.court && '同じコートの試合'].filter(Boolean).join('と')}が重なっています</span>}
                   </span>
@@ -212,7 +212,7 @@ function DraftList({ matches, nameOf }: { matches: MatchInput[]; nameOf: (id: st
           <h4 className="num">{formatTime(t)}</h4>
           <ul>
             {matches.filter((m) => m.startMin === t).map((m) => (
-              <li key={m.court} className="draft-match"><span className="muted">コート{m.court}</span><span>{nameOf(m.homeEntryId)} <span className="versus">対</span> {nameOf(m.awayEntryId)}</span></li>
+              <li key={m.court} className="draft-match"><span className="muted">コート{m.court}</span><span className="draft-teams"><Name text={nameOf(m.homeEntryId)} /> <span className="versus">対</span> <Name text={nameOf(m.awayEntryId)} /></span></li>
             ))}
           </ul>
         </li>

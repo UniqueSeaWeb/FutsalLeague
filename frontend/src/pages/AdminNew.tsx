@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { api } from '../api';
 import { useLoad, useTitle } from '../hooks';
-import { Field, Icon, useAction, useFeedback } from '../ui';
+import { Field, Icon, Name, useAction, useFeedback } from '../ui';
 
 /** 過去のチームから選ぶ、または新しい名前を入力して、追加するチームを決める */
 export function TeamPicker({ value, onChange, exclude = [] }: {
@@ -23,7 +23,7 @@ export function TeamPicker({ value, onChange, exclude = [] }: {
           {past.map((n) => (
             <label key={n} className="chip">
               <input type="checkbox" checked={value.includes(n)} onChange={() => toggle(n)} />
-              <span><Icon name={value.includes(n) ? 'check' : 'plus'} />{n}</span>
+              <span><Icon name={value.includes(n) ? 'check' : 'plus'} /><Name text={n} /></span>
             </label>
           ))}
         </fieldset>
@@ -47,7 +47,7 @@ export function TeamPicker({ value, onChange, exclude = [] }: {
       {added.length > 0 && (
         <ul className="chip-list" aria-label="新しく加えるチーム">
           {added.map((n) => (
-            <li key={n}>{n}<button type="button" className="btn-icon" aria-label={`${n}を外す`} onClick={() => toggle(n)}><Icon name="close" /></button></li>
+            <li key={n}><Name text={n} /><button type="button" className="btn-icon" aria-label={`${n}を外す`} onClick={() => toggle(n)}><Icon name="close" /></button></li>
           ))}
         </ul>
       )}

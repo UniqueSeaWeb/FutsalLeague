@@ -5,12 +5,12 @@ import { scoreOf } from '../../../shared/standings';
 import type { Goal, Match } from '../../../shared/types';
 import { api, errorMessage } from '../api';
 import { useTitle } from '../hooks';
-import { CourtLines, Dialog, Field, Icon, Notice, useAction, useFeedback } from '../ui';
+import { CourtLines, Dialog, Field, Icon, Name, Notice, useAction, useFeedback } from '../ui';
 import { useTournamentContext } from './context';
 
 export function MatchPage() {
   const { matchId } = useParams();
-  const { detail, refresh, nameOf, bibOf, canEditScores } = useTournamentContext();
+  const { detail, refresh, nameOf, canEditScores } = useTournamentContext();
   const { tournament, members, matches, goals } = detail;
   const match = matches.find((m) => m.id === matchId);
   const [scoring, setScoring] = useState<string | null>(null);
@@ -37,7 +37,7 @@ export function MatchPage() {
           body: (
             <>
               <p className="confirm-score">
-                {nameOf(match.homeEntryId)} <span className="num">{score.home}-{score.away}</span> {nameOf(match.awayEntryId)}
+                <Name text={nameOf(match.homeEntryId)} lines={2} /><span className="num">{score.home}-{score.away}</span><Name text={nameOf(match.awayEntryId)} lines={2} />
               </p>
               <p>確定すると順位と得点ランキングに反映されます。</p>
             </>
@@ -67,8 +67,7 @@ export function MatchPage() {
   const half = (entryId: string, value: number) => {
     const body = (
       <>
-        {bibOf(entryId)}
-        <span className="half-team">{nameOf(entryId)}</span>
+        <span className="half-team"><Name text={nameOf(entryId)} lines={2} /></span>
         <span className="half-score num">{value}</span>
         {editable && <span className="half-action"><Icon name="plus" />得点を追加</span>}
       </>
@@ -117,8 +116,7 @@ export function MatchPage() {
         <ol className="rows">
           {list.map((g) => (
             <li key={g.id} className={`goal ${g.entryId === match.homeEntryId ? 'goal-home' : 'goal-away'}`}>
-              {bibOf(g.entryId)}
-              <span className="row-main"><strong>{scorer(g)}</strong><span className="muted">{nameOf(g.entryId)}</span></span>
+              <span className="row-main"><strong><Name text={scorer(g)} /></strong><span className="muted"><Name text={nameOf(g.entryId)} /></span></span>
               {editable && (
                 <button type="button" className="btn-icon" disabled={pending} aria-label={`${nameOf(g.entryId)} ${scorer(g)}の得点を取り消す`} onClick={() => removeGoal(g)}>
                   <Icon name="trash" />
@@ -169,7 +167,7 @@ function GoalDialog({ match, entryId, onClose }: { match: Match; entryId: string
         {members.length > 0 && (
           <ul className="scorer-list">
             {members.map((m) => (
-              <li key={m.id}><button type="button" className="btn" disabled={busy} onClick={() => record(m.id)}>{m.name}</button></li>
+              <li key={m.id}><button type="button" className="btn" disabled={busy} onClick={() => record(m.id)}><Name text={m.name} lines={2} /></button></li>
             ))}
           </ul>
         )}

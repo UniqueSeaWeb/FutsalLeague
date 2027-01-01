@@ -4,7 +4,7 @@ import { fiscalYear } from '../../../shared/date';
 import type { TournamentSummary } from '../../../shared/types';
 import { useIsAdmin } from '../api';
 import { useLoad, useTitle } from '../hooks';
-import { CourtLines, Field, formatDate, Icon, LoadError, Loading, Phrased, StatusTag } from '../ui';
+import { CourtLines, Field, formatDate, Icon, LoadError, Loading, Name, Phrased, StatusTag } from '../ui';
 
 export function Home() {
   useTitle();
@@ -93,7 +93,7 @@ export function Home() {
                     <span className="row-main">
                       <strong><Phrased text={t.name} /></strong>
                       <span className="muted">{formatDate(t.heldOn)}</span>
-                      {t.champion && <span className="champion"><Icon name="trophy" />優勝 {t.champion}</span>}
+                      {t.champion && <span className="champion"><Icon name="trophy" />優勝 <Name text={t.champion} /></span>}
                     </span>
                     <Icon name="next" />
                   </Link>

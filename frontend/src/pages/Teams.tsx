@@ -3,12 +3,12 @@ import { Link, useNavigate, useParams } from 'react-router';
 import type { Entry, Member } from '../../../shared/types';
 import { api, errorMessage } from '../api';
 import { useTitle } from '../hooks';
-import { Dialog, Field, Icon, Notice, useAction, useFeedback } from '../ui';
+import { Dialog, Field, Icon, Name, Notice, useAction, useFeedback } from '../ui';
 import { AddTeamsDialog } from './AdminOverview';
 import { useTournamentContext } from './context';
 
 export function TeamsPage() {
-  const { detail, canEditMembers, isAdmin, bibOf } = useTournamentContext();
+  const { detail, canEditMembers, isAdmin } = useTournamentContext();
   const { tournament, entries, members, matches } = detail;
   useTitle(`チーム - ${tournament.name}`);
   const [adding, setAdding] = useState(false);
@@ -32,9 +32,8 @@ export function TeamsPage() {
         {entries.map((e) => (
           <li key={e.id}>
             <Link className={`team-card${e.withdrawn ? ' is-out' : ''}`} to={`/t/${tournament.id}/teams/${e.id}`}>
-              {bibOf(e.id)}
               <span className="row-main">
-                <strong>{e.name}{e.withdrawn && '（棄権）'}</strong>
+                <strong className="name-line"><Name text={e.name} />{e.withdrawn && <span>（棄権）</span>}</strong>
                 <span className="muted">メンバー<span className="num">{members.filter((m) => m.entryId === e.id).length}</span>人</span>
               </span>
               <Icon name="next" />
@@ -99,7 +98,7 @@ function TeamSettings({ entry }: { entry: Entry }) {
 
 export function TeamPage() {
   const { entryId } = useParams();
-  const { detail, refresh, canEditMembers, isAdmin, bibOf } = useTournamentContext();
+  const { detail, refresh, canEditMembers, isAdmin } = useTournamentContext();
   const entry = detail.entries.find((e) => e.id === entryId);
   const members = detail.members.filter((m) => m.entryId === entryId);
   const [name, setName] = useState('');
@@ -131,12 +130,9 @@ export function TeamPage() {
   return (
     <>
       {back}
-      <div className="team-head">
-        {bibOf(entry.id)}
-        <div>
-          <h1>{entry.name}{entry.withdrawn && '（棄権）'}</h1>
-          <p className="muted">メンバー<span className="num">{members.length}</span>人</p>
-        </div>
+      <div>
+        <h1>{entry.name}{entry.withdrawn && '（棄権）'}</h1>
+        <p className="muted">メンバー<span className="num">{members.length}</span>人</p>
       </div>
       {canEditMembers
         ? (
@@ -152,7 +148,7 @@ export function TeamPage() {
       <ul className="rows card">
         {members.map((m) => (
           <li key={m.id} className="row">
-            <span className="row-main"><strong>{m.name}</strong></span>
+            <span className="row-main"><strong><Name text={m.name} /></strong></span>
             {canEditMembers && (
               <>
                 <button type="button" className="btn-icon" aria-label={`${m.name}さんの名前を変更`} onClick={() => setEditing(m)}><Icon name="pencil" /></button>
