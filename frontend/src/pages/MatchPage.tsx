@@ -13,7 +13,7 @@ export function MatchPage() {
   const { detail, refresh, nameOf, canEditScores, mine } = useTournamentContext();
   const { tournament, members, matches, goals } = detail;
   const match = matches.find((m) => m.id === matchId);
-  const [scoring, setScoring] = useState<string | null>(null);
+  const [scoring, setScoring] = useState<{ entryId: string; goal?: Goal } | null>(null);
   const { run, pending } = useAction();
   const { confirm } = useFeedback();
   useTitle(match ? `${nameOf(match.homeEntryId)} 対 ${nameOf(match.awayEntryId)}` : '試合');
@@ -56,6 +56,7 @@ export function MatchPage() {
     );
   };
   const removeGoal = async (g: Goal) => {
+    setScoring(null);
     const ok = await confirm({
       title: '得点を取り消しますか',
       body: <p>{nameOf(g.entryId)}の得点（{scorer(g)}）を取り消します。</p>,
@@ -73,7 +74,7 @@ export function MatchPage() {
       </>
     );
     return editable
-      ? <button type="button" className="half" disabled={pending} onClick={() => setScoring(entryId)}>{body}</button>
+      ? <button type="button" className="half" disabled={pending} onClick={() => setScoring({ entryId })}>{body}</button>
       : <div className="half">{body}</div>;
   };
 
@@ -115,32 +116,44 @@ export function MatchPage() {
 
       <section className="stack-tight card" aria-labelledby="goals">
         <h2 id="goals">得点の記録</h2>
+        {editable && list.length > 0 && <p className="muted">押すと変更や取り消しができます。</p>}
         {list.length === 0 && (
           <p className="muted">{editable ? '得点が入ったら、上のチームを押して追加してください。' : '得点はありません。'}</p>
         )}
         {list.length > 0 && (
-          <p className="goal-sides" aria-hidden="true"><Name text={nameOf(match.homeEntryId)} /><Name text={nameOf(match.awayEntryId)} /></p>
+          <div className="goal-lists">
+            {[match.homeEntryId, match.awayEntryId].map((entryId) => (
+              <div key={entryId}>
+                <h3><Name text={nameOf(entryId)} lines={2} /></h3>
+                <ol>
+                  {list.filter((g) => g.entryId === entryId).map((g, i) => {
+                    const row = <><span className="num">{i + 1}</span><Name text={scorer(g)} lines={2} /></>;
+                    return (
+                      <li key={g.id}>
+                        {editable ? (
+                          <button type="button" className="btn goal" disabled={pending} onClick={() => setScoring({ entryId, goal: g })}>
+                            {row}<span className="sr-only">を変更する</span><Icon name="pencil" />
+                          </button>
+                        ) : <div className="goal">{row}</div>}
+                      </li>
+                    );
+                  })}
+                </ol>
+              </div>
+            ))}
+          </div>
         )}
-        <ol className="goals">
-          {list.map((g) => (
-            <li key={g.id} className={`goal ${g.entryId === match.homeEntryId ? 'goal-home' : 'goal-away'}`}>
-              <span className="sr-only">{nameOf(g.entryId)}</span><strong><Name text={scorer(g)} /></strong>
-              {editable && (
-                <button type="button" className="btn-icon" disabled={pending} aria-label={`${nameOf(g.entryId)} ${scorer(g)}の得点を取り消す`} onClick={() => removeGoal(g)}>
-                  <Icon name="trash" />
-                </button>
-              )}
-            </li>
-          ))}
-        </ol>
       </section>
 
-      {scoring && <GoalDialog match={match} entryId={scoring} onClose={() => setScoring(null)} />}
+      {scoring && <GoalDialog match={match} {...scoring} onRemove={removeGoal} onClose={() => setScoring(null)} />}
     </>
   );
 }
 
-function GoalDialog({ match, entryId, onClose }: { match: Match; entryId: string; onClose: () => void }) {
+/** 得点の追加。goal を渡すと、その得点者の変更と取り消しになる */
+function GoalDialog({ match, entryId, goal, onRemove, onClose }: {
+  match: Match; entryId: string; goal?: Goal; onRemove: (goal: Goal) => void; onClose: () => void;
+}) {
   const { detail, refresh, nameOf } = useTournamentContext();
   const { toast } = useFeedback();
   const [name, setName] = useState('');
@@ -155,10 +168,11 @@ function GoalDialog({ match, entryId, onClose }: { match: Match; entryId: string
     setBusy(true);
     setError('');
     try {
-      const goal = await action();
-      await api('POST', `/matches/${match.id}/goals`, { id: goalId, entryId, ...goal }, { retry: true });
+      const scorer = await action();
+      if (goal) await api('PUT', `/goals/${goal.id}/scorer`, scorer, { retry: true });
+      else await api('POST', `/matches/${match.id}/goals`, { id: goalId, entryId, ...scorer }, { retry: true });
       await refresh();
-      toast(`${nameOf(entryId)}に1点を追加しました`);
+      toast(goal ? '得点者を変更しました' : `${nameOf(entryId)}に1点を追加しました`);
       onClose();
     } catch (e) {
       setError(errorMessage(e));
@@ -169,13 +183,13 @@ function GoalDialog({ match, entryId, onClose }: { match: Match; entryId: string
   const record = (memberId: string | null, ownGoal = false) => submit(async () => ({ memberId, ownGoal }));
 
   return (
-    <Dialog title={`${nameOf(entryId)}の得点者`} onClose={onClose}>
+    <Dialog title={`${nameOf(entryId)}の得点者${goal ? 'を変更' : ''}`} onClose={onClose}>
       <div className="dialog-body stack">
         {error && <Notice kind="error"><p>{error}</p></Notice>}
         {members.length > 0 && (
           <ul className="scorer-list">
             {members.map((m) => (
-              <li key={m.id}><button type="button" className="btn" disabled={busy} onClick={() => record(m.id)}><Name text={m.name} lines={2} /></button></li>
+              <li key={m.id}><button type="button" className="btn" disabled={busy} aria-pressed={goal && goal.memberId === m.id} onClick={() => record(m.id)}><Name text={m.name} lines={2} /></button></li>
             ))}
           </ul>
         )}
@@ -195,12 +209,13 @@ function GoalDialog({ match, entryId, onClose }: { match: Match; entryId: string
           <Field label={members.length ? '一覧にいない人' : '得点者の名前'}>
             {(p) => <input {...p} type="text" required maxLength={30} autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} />}
           </Field>
-          <button type="submit" className="btn" disabled={busy}>この人で記録</button>
+          <button type="submit" className="btn" disabled={busy}>この人{goal ? 'に変更' : 'で記録'}</button>
         </form>
         <div className="other-goals">
-          <button type="button" className="btn" disabled={busy} onClick={() => record(null, true)}>相手のオウンゴール</button>
-          <button type="button" className="btn" disabled={busy} onClick={() => record(null)}>得点者を記録しない</button>
+          <button type="button" className="btn" disabled={busy} aria-pressed={goal?.ownGoal} onClick={() => record(null, true)}>相手のオウンゴール</button>
+          <button type="button" className="btn" disabled={busy} aria-pressed={goal && !goal.ownGoal && !goal.memberId} onClick={() => record(null)}>得点者を記録しない</button>
         </div>
+        {goal && <button type="button" className="btn btn-wide btn-danger" disabled={busy} onClick={() => onRemove(goal)}><Icon name="trash" />この得点を取り消す</button>}
       </div>
     </Dialog>
   );

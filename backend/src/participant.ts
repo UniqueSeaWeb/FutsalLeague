@@ -201,6 +201,36 @@ participant.post('/matches/:id/goals', async (c) => {
   return c.json({ ok: true }, 201);
 });
 
+/** 得点者だけを変える。得点の順番とチームは変わらない */
+participant.put('/goals/:id/scorer', async (c) => {
+  const goalId = c.req.param('id');
+  const body = await readBody(c);
+  const ownGoal = bool(body.ownGoal, 'オウンゴール');
+  const memberId = body.memberId == null ? null : id(body.memberId);
+  if (ownGoal && memberId) throw fail(400, 'オウンゴールに得点者は登録できません。');
+
+  const db = c.env.DB;
+  const goal = await db.prepare('SELECT match_id AS matchId FROM goals WHERE id = ?').bind(goalId)
+    .first<{ matchId: string }>();
+  const match = goal && (await matchOf(c, goal.matchId));
+  if (!match) throw fail(404, 'この得点は、すでに取り消されています。');
+  const isAdmin = c.get('isAdmin');
+  if (match.status !== 'active' && !isAdmin) throw scoresLocked();
+  if (match.finished) throw matchFinished();
+  const [updated] = await db.batch([
+    db.prepare(
+      `UPDATE goals SET member_id = ?2, own_goal = ?3 WHERE id = ?1
+       AND EXISTS (SELECT 1 FROM matches m JOIN tournaments t ON t.id = m.tournament_id
+                   WHERE m.id = goals.match_id AND m.finished = 0 AND (t.status = 'active' OR ?4))
+       AND (?2 IS NULL OR EXISTS (SELECT 1 FROM members WHERE id = ?2 AND entry_id = goals.entry_id))`,
+    ).bind(goalId, memberId, ownGoal ? 1 : 0, isAdmin ? 1 : 0),
+    bump(db, match.tournamentId),
+  ]);
+  if (!updated?.meta.changes) throw fail(409, '得点者を変更できませんでした。画面を更新して、もう一度お試しください。');
+  await afterWrite(c, match.tournamentId, match.status);
+  return c.json({ ok: true });
+});
+
 participant.delete('/goals/:id', async (c) => {
   const goalId = c.req.param('id');
   const db = c.env.DB;

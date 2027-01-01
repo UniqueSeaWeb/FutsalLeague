@@ -146,9 +146,21 @@ describe('大会の進行', () => {
     d = await detail(id);
     expect(d.goals).toHaveLength(2);
 
+    // 得点者の変更。順番は変わらず、相手チームのメンバーにはできない
+    const change = (goalId: string, body: object) => call('PUT', `/goals/${goalId}/scorer`, body);
+    expect((await call('POST', `/entries/${match.awayEntryId}/members`, { id: `away-${id}`, name: '鈴木' })).status).toBe(201);
+    expect((await change(goal.id, { memberId: `away-${id}`, ownGoal: false })).status).toBe(409);
+    expect((await change(goal.id, { memberId: `m-${id}`, ownGoal: true })).status).toBe(400);
+    expect((await change('none', { memberId: null, ownGoal: false })).status).toBe(404);
+    expect((await change(goal.id, { memberId: null, ownGoal: true })).status).toBe(200);
+    expect((await detail(id)).goals[0]).toMatchObject({ id: goal.id, memberId: null, ownGoal: true });
+    expect((await change(goal.id, { memberId: `m-${id}`, ownGoal: false })).status).toBe(200);
+    expect((await detail(id)).goals[0]).toMatchObject({ id: goal.id, memberId: `m-${id}`, ownGoal: false });
+
     expect((await call('PUT', `/matches/${match.id}/finished`, { finished: true })).status).toBe(200);
     expect((await call('POST', `/matches/${match.id}/goals`, { ...goal, id: 'g4' })).status).toBe(409);
     expect((await call('DELETE', `/goals/${goal.id}`)).status).toBe(409);
+    expect((await change(goal.id, { memberId: null, ownGoal: false })).status).toBe(409);
 
     await adm('PATCH', `/admin/tournaments/${id}`, { status: 'finished' });
     const other = d.matches[1]!;
@@ -158,6 +170,7 @@ describe('大会の進行', () => {
     expect((await call('POST', `/matches/${other.id}/goals`, { id: 'g5', entryId: other.homeEntryId, memberId: null, ownGoal: false })).status).toBe(403);
     expect((await call('PUT', `/matches/${match.id}/finished`, { finished: false })).status).toBe(403);
     expect((await call('DELETE', `/goals/${goal.id}`)).status).toBe(403);
+    expect((await change(goal.id, { memberId: null, ownGoal: false })).status).toBe(403);
 
     const home = d.entries.find((e) => e.id === match.homeEntryId)!.name;
     const list = (await call<TournamentSummary[]>('GET', '/tournaments')).body;

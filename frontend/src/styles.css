@@ -377,26 +377,22 @@ button.half:focus-visible { outline-offset: -8px; }
 .half-team { align-self: start; font-size: 18px; line-height: 24px; font-weight: 800; }
 .half-score { font-size: 104px; line-height: 88px; }
 .half-action { align-self: end; display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px 0 8px; border-radius: 24px; background: #fff; color: var(--ink); font-size: 14px; font-weight: 700; }
-/* コートと同じく、左右の陣地に分けて時系列で並べる */
-.goal-sides, .goals > li { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; width: 100%; max-width: 640px; margin-inline: auto; }
-.goal-sides { padding-bottom: 8px; border-bottom: 1px solid var(--line); font-size: 14px; line-height: 24px; color: var(--ink-soft); }
-.goal-sides :first-child { justify-self: end; }
-.goals { margin-top: -16px; background: linear-gradient(var(--line), var(--line)) 50% / 2px 100% no-repeat; }
-.goals:empty { display: none; }
-.goals > li { align-items: center; min-height: 48px; }
-.goals > li::before { content: ''; grid-area: 1 / 1 / 2 / 3; justify-self: center; width: 16px; height: 16px; border: 4px solid #fff; border-radius: 50%; background: var(--floor); }
-.goal strong { grid-area: 1 / 2; min-width: 0; font-size: 15px; }
-.goal:has(.btn-icon) strong { padding-right: 40px; }
-.goal .btn-icon { grid-area: 1 / 2; justify-self: end; margin-inline: -8px; }
-.goal-home strong { grid-column: 1; text-align: right; }
-.goal-home:has(.btn-icon) strong { padding: 0 0 0 40px; }
-.goal-home .btn-icon { grid-column: 1; justify-self: start; }
+/* コートと同じく左右に分け、チームごとの得点順に並べる */
+.goal-lists { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; max-width: 800px; }
+.goal-lists h3 { padding-bottom: 8px; border-bottom: 2px solid var(--line); font-size: 14px; }
+.goal-lists ol { display: grid; gap: 8px; padding-top: 8px; }
+.goal { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 40px; font-size: 15px; font-weight: 700; line-height: 24px; text-align: left; }
+.goal > .num { min-width: 16px; font-size: 18px; color: var(--teal-dark); text-align: center; }
+.goal > .name-2 { flex: 1; min-width: 0; }
+.goal.btn { min-height: 48px; padding: 8px; }
+.goal .icon { width: 16px; height: 16px; }
 .confirm-score { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; padding: 16px; border-radius: 8px; background: var(--floor-pale); font-size: 18px; font-weight: 700; text-align: center; }
 .confirm-score .num { margin-inline: 8px; font-size: 40px; line-height: 48px; }
 .scorer-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .scorer-list .btn { width: 100%; min-height: 64px; padding-inline: 16px; border-radius: 32px; }
 .other-goals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding-top: 24px; border-top: 1px solid var(--line); }
 .other-goals .btn { padding-inline: 8px; background: var(--gym); }
+:is(.scorer-list, .other-goals) [aria-pressed='true'] { background: var(--teal); color: #fff; }
 
 /* ---- 順位 ---- */
 .winner { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; overflow: hidden; padding: 24px; border-radius: 8px; background: linear-gradient(#00231e, var(--ink)); color: #fff; }
