@@ -23,6 +23,7 @@ const ICONS = {
   trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5',
   back: 'M15 5l-7 7 7 7',
   next: 'M9 5l7 7-7 7',
+  arrow: 'M5 12h14M13 6l6 6-6 6',
   eye: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
   lock: 'M5 11h14v9H5zM8 11V8a4 4 0 0 1 8 0v3',
   unlock: 'M5 11h14v9H5zM8 11V8a4 4 0 0 1 7.5-2',
@@ -166,7 +167,7 @@ export function DateField({ label, hint, value, onChange }: {
             <input {...p} type="date" value={value} onChange={(e) => onChange(e.target.value)} />
             {!value && <span aria-hidden="true">{dateText(new Date()).replaceAll('-', '/')}</span>}
           </div>
-          <button type="button" className="btn" aria-label="日付をクリア" disabled={!value} onClick={() => onChange('')}>クリア</button>
+          <button type="button" className="btn btn-text" aria-label="日付をクリア" disabled={!value} onClick={() => onChange('')}>クリア</button>
         </div>
       )}
     </Field>

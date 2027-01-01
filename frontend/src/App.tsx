@@ -58,7 +58,7 @@ function NotFound() {
     <div className="page stack">
       <h1>ページが見つかりません</h1>
       <p>URLが変わったか、削除された可能性があります。</p>
-      <p><Link to="/">大会一覧へ戻る</Link></p>
+      <p><Link className="btn btn-text" to="/">大会一覧へ戻る</Link></p>
     </div>
   );
 }

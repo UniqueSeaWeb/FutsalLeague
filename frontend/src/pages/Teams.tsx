@@ -83,9 +83,9 @@ function TeamSettings({ entry }: { entry: Entry }) {
     <section className="card stack-tight" aria-labelledby="team-settings">
       <h2 id="team-settings">チームの設定</h2>
       <div className="button-row">
-        <button type="button" className="btn" onClick={() => setRenaming(true)}><Icon name="pencil" />チーム名を変更する</button>
+        <button type="button" className="btn btn-text" onClick={() => setRenaming(true)}><Icon name="pencil" />チーム名を変更する</button>
         {entry.withdrawn
-          ? <button type="button" className="btn" disabled={pending} onClick={rejoin}>参加に戻す</button>
+          ? <button type="button" className="btn btn-text" disabled={pending} onClick={rejoin}>参加に戻す</button>
           : <button type="button" className="btn btn-danger" disabled={pending} onClick={leave}>{recorded ? '棄権にする' : '不参加にする'}</button>}
       </div>
       {renaming && (
@@ -140,7 +140,7 @@ export function TeamPage() {
         <p className="muted">メンバー<span className="num">{members.length}</span>人</p>
       </div>
       <button
-        type="button" className={`btn btn-wide${isMine ? ' btn-plain' : ''}`}
+        type="button" className={`btn ${isMine ? 'btn-text' : 'btn-wide'}`}
         onClick={() => { setMine(isMine ? '' : entry.id); toast(isMine ? 'マイチームの登録を解除しました' : 'マイチームに登録しました', isMine ? 'info' : 'success'); }}
       >
         {isMine ? 'マイチームの登録を解除する' : 'マイチームに登録する'}
@@ -207,7 +207,7 @@ function PastMembers({ entryId, registered }: { entryId: string; registered: str
           </label>
         ))}
       </fieldset>
-      <button type="submit" className="btn btn-primary btn-wide" disabled={pending || chosen.length === 0}>
+      <button type="submit" className="btn btn-wide" disabled={pending || chosen.length === 0}>
         {chosen.length ? `選んだ${chosen.length}人を登録する` : '選んで登録する'}
       </button>
     </form>

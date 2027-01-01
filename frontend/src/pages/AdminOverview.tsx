@@ -61,14 +61,14 @@ export function AdminOverview() {
     <>
       <h1>大会の管理</h1>
       <ol className="steps card">
-        {STEPS.map((s) => {
+        {STEPS.map((s, i) => {
           const current = s.status === tournament.status;
           return (
             <li key={s.status} className={current ? 'is-current' : ''} aria-current={current ? 'step' : undefined}>
               <div className="row-main"><strong>{s.label}</strong><span className="muted">{s.note}</span></div>
               {current
                 ? <span className="current-label"><Icon name="check" />現在</span>
-                : <button type="button" className="btn" disabled={pending} onClick={() => changeStatus(s.status)}>{s.label}にする</button>}
+                : <button type="button" className={STEPS[i - 1]?.status === tournament.status ? 'btn btn-primary' : 'btn btn-text'} disabled={pending} onClick={() => changeStatus(s.status)}>{s.label}にする</button>}
             </li>
           );
         })}

@@ -104,13 +104,13 @@ export function MatchPage() {
         <section className="confirm-prompt" aria-labelledby="confirm">
           <h2 id="confirm">試合が終わったら、結果を確定してください</h2>
           <p>{list.length ? '確定するまで、この試合は順位と得点ランキングに入りません。' : '0-0で終わったときも確定が必要です。確定するまで順位に入りません。'}</p>
-          <button type="button" className={`btn btn-wide ${list.length ? 'btn-primary' : 'btn-plain'}`} disabled={pending} onClick={() => setFinished(true)}>
-            <Icon name="check" />試合結果を確定する
+          <button type="button" className={`btn btn-wide${list.length ? ' btn-plus' : ''}`} disabled={pending} onClick={() => setFinished(true)}>
+            {list.length ? <>試合結果を確定する<Icon name="arrow" /></> : <><Icon name="check" />試合結果を確定する</>}
           </button>
         </section>
       )}
       {canEditScores && match.finished && (
-        <button type="button" className="btn btn-wide" disabled={pending} onClick={() => setFinished(false)}>
+        <button type="button" className="btn btn-text" disabled={pending} onClick={() => setFinished(false)}>
           <Icon name="unlock" />確定を取り消して直す
         </button>
       )}
@@ -216,7 +216,7 @@ function GoalDialog({ match, entryId, goal, onRemove, onClose }: {
           <button type="button" className="btn" disabled={busy} aria-pressed={goal?.ownGoal} onClick={() => record(null, true)}>相手のオウンゴール</button>
           <button type="button" className="btn" disabled={busy} aria-pressed={goal && !goal.ownGoal && !goal.memberId} onClick={() => record(null)}>得点者を記録しない</button>
         </div>
-        {goal && <button type="button" className="btn btn-wide btn-danger" disabled={busy} onClick={() => onRemove(goal)}><Icon name="trash" />この得点を取り消す</button>}
+        {goal && <button type="button" className="btn btn-danger" disabled={busy} onClick={() => onRemove(goal)}><Icon name="trash" />この得点を取り消す</button>}
       </div>
     </Dialog>
   );

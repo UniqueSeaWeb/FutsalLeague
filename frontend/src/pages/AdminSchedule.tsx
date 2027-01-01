@@ -174,7 +174,7 @@ export function AdminSchedule({ onEdit, onClose }: { onEdit: () => void; onClose
             <p className="muted small">空欄の項目は、時間内に収まるように1分単位で自動で決めます。</p>
             {error && <Notice kind={draft ? 'warn' : 'error'}><p>{error}</p></Notice>}
             <div className="button-row">
-              <button type="submit" className="btn btn-primary"><Icon name="shuffle" />対戦表を組む</button>
+              <button type="submit" className={draft ? 'btn' : 'btn btn-primary'}><Icon name="shuffle" />対戦表を組む</button>
               {matches.length > 0 && <button type="button" className="btn" onClick={() => { setOpen(false); setDraft(null); setError(''); }}>やめる</button>}
             </div>
           </form>
@@ -192,7 +192,7 @@ export function AdminSchedule({ onEdit, onClose }: { onEdit: () => void; onClose
               </dl>
               <DraftList matches={draft.plan.matches} nameOf={nameOf} />
               <div className="submit-bar button-row">
-                <button type="button" className="btn btn-primary" disabled={pending} onClick={save}><Icon name="check" />この対戦表を保存する</button>
+                <button type="button" className="btn btn-plus" disabled={pending} onClick={save}>この対戦表を保存する<Icon name="arrow" /></button>
                 <button type="button" className="btn" disabled={pending} onClick={() => { generate(draft.seed + 1); toast('別の組み合わせに変えました'); }}><Icon name="shuffle" />別の組み合わせにする</button>
               </div>
               <p className="muted small">保存したあと、1試合ずつ手直しできます。</p>

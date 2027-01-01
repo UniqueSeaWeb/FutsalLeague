@@ -36,7 +36,7 @@ export function MyTeamCard() {
     <section className="my-team" aria-labelledby="my-team">
       <div className="my-team-head">
         <MyTag />
-        <button type="button" className="btn btn-ghost" onClick={() => setChoosing(true)}>変更する</button>
+        <button type="button" className="btn btn-text" onClick={() => setChoosing(true)}>変更する</button>
       </div>
       <div className="my-team-main">
         {row?.rank && <p className="my-team-rank"><span className="num">{row.rank}</span>位</p>}

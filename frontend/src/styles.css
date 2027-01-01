@@ -1,10 +1,14 @@
 /*
  * 色はカラーガイド（brand / text / icon / bg / illust）の値だけを使い、役割ごとに割り当てる。
- * 強調が競合しないように、塗りは次の4つに絞る。ほかは白い面と線、文字の大きさで差をつける。
+ * 強調が競合しないように、塗りは次の3つに絞る。ほかは白い面と線、文字の大きさで差をつける。
  *   濃い緑の塗り … その画面の主役（看板・マイチーム・優勝）。1画面に1つまで
- *   緑の塗り     … いちばん押してほしいボタン、選んだもの、試合中、スコアボード
- *   薄い緑の塗り … そのほかの押せるもの。読むだけの見出しや数字には敷かない
- *   黄色         … マイチームの印、優勝、トップの「対戦表を見る」。薄い黄色は、マイチームの行と確認してほしいこと
+ *   緑の塗り     … 押してほしいボタン、選んだもの（タブ・選択肢）、試合中、スコアボード
+ *   黄色         … マイチームの印、優勝、いちばん押してほしいボタンの矢印。薄い黄色は、マイチームの行と確認してほしいこと
+ * ボタンは、押してほしい度合いの高い順に4段階。並べるときは差をつけ、btn-primary は2つ並べない。
+ *   btn-plus    … 流れを締めくくる操作（結果の確定・対戦表の保存・大会の作成）と、トップの入口。1画面に1つ
+ *   btn-primary … 画面を進める操作
+ *   btn         … それより控えめな操作と、優劣のない操作
+ *   btn-text    … いちばん控えめな操作。取り消しや変更など。削除は赤い btn-danger（確認のダイアログでは btn-delete）
  * 黄色の上の文字は黒（白は読みにくいため不可）。
  * トーストの地色だけは、別にいただいたトーストの見本の色。
  * 余白はすべて8pxの倍数。
@@ -18,7 +22,7 @@
   --gym: #f2faf9;         /* primary-10 */
   --teal: #008673;
   --teal-dark: #003d34;
-  --button: #006b5c;      /* primary-120。主なボタン */
+  --link: #006b5c;        /* primary-120。テキストリンク。薄い緑の地でも読める濃さ */
   --ink: #003d34;         /* primary-160。見出し・強調と、濃い面 */
   --text: #2e2e2e;
   --ink-soft: #585858;
@@ -31,7 +35,8 @@
   --disabled: #d5d5d5;
   --on-disabled: #939393;
   --num: 'Barlow Semi Condensed', 'M PLUS 2 Variable', sans-serif;
-  --tab-height: 64px;
+  --track: #f8f8f8;       /* タブの溝 */
+  --tab-height: 72px;
   --width: 1024px;
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   /* 横向きのスマホで、画面の切り欠きに重ならないようにする */
@@ -46,7 +51,7 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 * { margin: 0; }
-html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scrollbar-gutter: stable; scroll-padding-block: 80px; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scrollbar-gutter: stable; scroll-padding-block: 96px; }
 body {
   min-height: 100dvh;
   background: var(--gym);
@@ -101,7 +106,7 @@ h1, h2, h3, h4, .score, .confirm-score { color: var(--ink); }
 .card { padding: 24px 16px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
 .empty { display: grid; justify-items: center; gap: 16px; padding-block: 40px; text-align: center; color: var(--ink-soft); }
 .empty > .icon { width: 64px; height: 64px; padding: 16px; border-radius: 50%; background: var(--floor-pale); color: var(--teal); }
-.back { display: inline-flex; align-items: center; min-height: 48px; margin-block: -8px; font-weight: 700; text-decoration: none; }
+.back { color: var(--link); display: inline-flex; align-items: center; min-height: 48px; margin-block: -8px; font-weight: 700; text-decoration: none; }
 .loading { display: flex; align-items: center; gap: 8px; color: var(--ink-soft); }
 @media (prefers-reduced-motion: no-preference) {
   .loading .icon { animation: roll 1.2s linear infinite; }
@@ -112,14 +117,12 @@ h1, h2, h3, h4, .score, .confirm-score { color: var(--ink); }
 /* ---- 大会の看板 ---- */
 .hero { position: relative; isolation: isolate; overflow: hidden; background: linear-gradient(var(--ink), var(--floor) 72%); color: #fff; }
 /* 看板の上の主なボタン。緑の地では緑が沈むので、ここだけ黄色にする */
-.hero .btn-primary { background: var(--accent); color: var(--text); }
-@media (hover: hover) { .hero .btn-primary:hover { background: var(--accent-soft); color: var(--text); } }
 .hero + .hero { border-top: 8px solid var(--gym); }
 .hero-inner { display: grid; gap: 16px; max-width: var(--width); margin-inline: auto; padding: 48px var(--right) 0 var(--left); }
 .hero h2 { font-size: clamp(32px, 9vw, 56px); line-height: 1.25; font-weight: 900; }
 .hero p { font-weight: 600; }
 .hero-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
-.hero-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.hero-links { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 8px; }
 .floor { height: 176px; margin-top: 16px; perspective: 320px; perspective-origin: 50% 0; z-index: -1; position: relative; }
 .floor .court-lines { position: absolute; left: 50%; bottom: 0; width: 640px; height: 320px; margin-left: -320px; transform: rotateX(58deg); transform-origin: 50% 100%; border: 4px solid #fff; stroke-width: 4; }
 .court-lines { fill: none; stroke: #fff; stroke-width: 2; }
@@ -160,24 +163,19 @@ progress::-webkit-progress-value { border-radius: 4px; background: var(--teal); 
 progress::-moz-progress-bar { border-radius: 4px; background: var(--teal); }
 
 /* ---- メニュー（スマホは画面下、広い画面は上） ---- */
-.tabs { position: fixed; inset: auto 0 0; z-index: 3; padding-bottom: var(--safe-bottom); background: #fff; box-shadow: 0 -1px 0 var(--line), 0 -8px 24px -8px rgb(0 61 52 / .16); }
-.tabs ul { display: flex; max-width: var(--width); margin-inline: auto; padding: 0 8px; }
+.tabs { position: fixed; inset: auto 0 0; z-index: 3; padding: 8px 8px max(8px, var(--safe-bottom)); background: #fff; box-shadow: 0 -1px 0 var(--line); }
+.tabs ul { display: flex; max-width: var(--width); margin-inline: auto; }
 .tabs li { flex: 1; min-width: 0; }
-/* いまの画面は、塗りではなく線と文字の濃さで示す */
-.tabs a { position: relative; display: grid; justify-items: center; align-content: center; gap: 0; height: var(--tab-height); color: var(--ink-soft); font-size: 12px; line-height: 16px; font-weight: 700; text-decoration: none; }
-.tabs .icon { margin-bottom: 8px; }
-.tabs a.active { color: var(--teal-dark); }
-.tabs a.active::after { content: ''; position: absolute; inset: 0 16px auto; height: 4px; background: var(--teal); }
+.tabs ul, .segment { border-radius: 32px; background: var(--track); box-shadow: inset 0 0 8px rgb(0 0 0 / .08), inset 0 0 0 1px rgb(0 0 0 / .04); }
+.tabs a { display: grid; justify-items: center; align-content: center; height: 56px; border-radius: 32px; color: var(--ink-soft); font-size: 12px; line-height: 16px; font-weight: 700; text-decoration: none; }
+.tabs a.active { background: var(--teal); color: #fff; }
 .tabs a:focus-visible { outline-offset: -4px; }
 @media (min-width: 800px) {
-  .tabs { position: sticky; inset: 0 0 auto; padding-bottom: 0; box-shadow: 0 1px 0 var(--line); }
-  .tabs ul { gap: 8px; padding: 8px var(--right) 8px var(--left); }
-  .tabs li { flex: none; }
-  .tabs a { grid-auto-flow: column; gap: 8px; height: 48px; padding: 0 24px 0 16px; border-radius: 24px; font-size: 16px; line-height: 24px; }
-  .tabs .icon { margin: 0; }
-  @media (hover: hover) { .tabs a:hover { background: var(--floor-pale); } }
-  .tabs a.active::after { inset: auto 16px -8px; }
+  .tabs { position: sticky; inset: 0 0 auto; padding: 8px var(--right) 8px var(--left); box-shadow: 0 1px 0 var(--line); }
+  .tabs ul { width: fit-content; max-width: 100%; margin-inline: max(0px, (100% - var(--width)) / 2 + 16px) auto; padding: 8px; }
+  .tabs a { grid-auto-flow: column; align-items: center; gap: 8px; height: 48px; padding: 0 32px 0 24px; border-radius: 24px; font-size: 16px; line-height: 24px; white-space: nowrap; }
   .page-tabs { padding-bottom: 64px; }
+  @media (hover: hover) { .tabs a:not(.active):hover { background: var(--floor-pale); } }
 }
 
 .tag { padding: 0 8px; border-radius: 4px; font-size: 14px; line-height: 32px; font-weight: 700; white-space: nowrap; }
@@ -186,21 +184,28 @@ progress::-moz-progress-bar { border-radius: 4px; background: var(--teal); }
 .title-bar .tag { color: var(--teal-dark); }
 
 /* ---- ボタンと入力 ---- */
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 8px 24px; border: 0; border-radius: 24px; background: var(--floor-pale); color: var(--teal-dark); font-weight: 700; line-height: 24px; text-decoration: none; cursor: pointer; }
-.btn:has(> .icon) { padding-left: 16px; }
-@media (hover: hover) { .btn:hover { background: var(--floor-hover); } }
-.btn-primary { background: var(--button); color: #fff; }
-.btn-plain { background: #fff; box-shadow: inset 0 0 0 1px var(--teal); }
-@media (hover: hover) { .btn-plain:hover { background: var(--floor-pale); } }
-.btn-danger { background: var(--danger-pale); color: var(--danger); }
-.btn-delete { background: var(--danger); color: #fff; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 8px 24px; border: 0; border-radius: 24px; background: #fff; box-shadow: inset 0 0 0 3px currentColor; color: var(--teal); font-weight: 700; line-height: 24px; text-decoration: none; cursor: pointer; }
+.btn:has(> .icon:first-child) { padding-left: 16px; }
+.btn-primary, .btn-plus { background: var(--teal); box-shadow: none; color: #fff; }
+.btn-plus { position: relative; padding: 8px 56px 8px 32px; }
+.btn-plus > .icon { position: absolute; top: calc(50% - 16px); right: 8px; width: 32px; height: 32px; padding: 4px; border-radius: 50%; background: var(--accent); color: var(--text); }
+.btn-text, .btn-danger { justify-self: start; padding: 8px 0; border-radius: 8px; background: none; box-shadow: none; color: var(--link); }
+.btn:is(.btn-text, .btn-danger):has(> .icon) { padding-left: 0; }
+.button-row .btn-text + .btn { margin-left: 16px; }
+.btn-danger { color: var(--danger); }
+.btn-delete { background: var(--danger); box-shadow: none; color: #fff; }
+:is(.hero, .my-team, .winner) .btn-text { color: #fff; }
 @media (hover: hover) {
-  .btn-primary:hover { background: var(--floor-pale); color: var(--ink); }
-  .btn-danger:hover, .actions .btn.btn-danger:hover { background: var(--danger); box-shadow: none; color: #fff; }
+  .btn:hover { background: var(--floor-pale); color: var(--ink); }
+  .btn:is(.btn-text, .btn-danger):hover { background: none; text-decoration: underline; text-underline-offset: 4px; }
+  .btn-danger:hover { color: var(--danger); }
+  :is(.hero, .my-team, .winner) .btn-text:hover { color: #fff; }
   .btn-delete:hover { background: var(--danger-pale); color: var(--danger); }
 }
 .btn-wide { width: 100%; min-height: 56px; border-radius: 32px; }
-.btn:disabled, .actions .btn:disabled:disabled:disabled { background: var(--disabled); box-shadow: none; color: var(--on-disabled); cursor: not-allowed; }
+.btn:disabled:disabled { background: var(--disabled); box-shadow: none; color: var(--on-disabled); cursor: not-allowed; }
+.btn:is(.btn-text, .btn-danger):disabled:disabled { background: none; color: var(--ink-soft); text-decoration: none; }
+.btn-plus:disabled > .icon { background: none; color: inherit; }
 .btn-icon { display: inline-grid; place-items: center; flex: none; width: 48px; height: 48px; border: 0; border-radius: 50%; background: none; color: var(--teal); cursor: pointer; }
 @media (hover: hover) { .btn-icon:hover { background: var(--floor-pale); } }
 .btn-icon:disabled { background: none; color: var(--on-disabled); cursor: not-allowed; }
@@ -242,6 +247,8 @@ progress::-moz-progress-bar { border-radius: 4px; background: var(--teal); }
 .password [aria-pressed='true'] { background: var(--floor-pale); }
 .form-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
 .form-grid .btn { justify-self: start; }
+/* 狭い画面で最後に1つ余る欄は、横いっぱいに広げる（コート名が切れないように） */
+@media (max-width: 639px) { .form-grid-3 > :last-child:nth-child(odd) { grid-column: 1 / -1; } }
 .form-grid-courts > .btn { grid-column: 1 / -1; }
 .form-grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .inline-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
@@ -258,7 +265,7 @@ fieldset { min-width: 0; padding: 0; border: 0; }
 .chips legend { margin-bottom: 8px; }
 .chip { position: relative; max-width: 100%; }
 .chip input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
-.chip > span { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 8px 16px 8px 8px; border-radius: 24px; background: var(--floor-pale); font-weight: 600; line-height: 24px; }
+.chip > span { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 8px 16px 8px 8px; border-radius: 24px; background: #fff; box-shadow: inset 0 0 0 1px var(--teal); font-weight: 600; line-height: 24px; }
 .chip input:checked + span { background: var(--teal); color: #fff; }
 .chip input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 2px; }
 .chip-list { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -347,19 +354,17 @@ body:has(dialog:modal) .toast button { display: none; }
 .my-team-rank .num { font-size: 64px; line-height: 64px; }
 .my-team-empty { gap: 16px; border: 1px solid var(--accent-soft); background: var(--accent-pale); color: var(--text); }
 .my-team-empty h2 { font-size: 18px; line-height: 24px; margin-bottom: 8px; }
-.btn-ghost { background: none; color: #fff; box-shadow: inset 0 0 0 2px rgb(255 255 255 / .7); }
-@media (hover: hover) { .btn-ghost:hover { background: rgb(255 255 255 / .16); } }
 .next-match { display: flex; align-items: center; gap: 16px; margin-top: 8px; padding: 16px; border-radius: 8px; background: #fff; color: var(--ink); font-weight: 700; line-height: 24px; text-decoration: none; }
 @media (hover: hover) { .next-match:hover { background: var(--floor-pale); } }
 .next-time { font-size: 32px; line-height: 40px; }
 .next-time span { font-size: 20px; }
 .choice-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 224px), 1fr)); gap: 8px; }
-.choice-list [aria-pressed='true'] { background: var(--accent); color: var(--text); }
-.segment { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0; border-radius: 24px; background: var(--floor-pale); }
+.choice-list .btn[aria-pressed='true'] { background: var(--accent); color: var(--text); }
+.segment { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 8px; border: 0; }
 .segment label { position: relative; }
 .segment input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
-.segment span { display: grid; place-items: center; min-height: 48px; border-radius: 24px; font-weight: 700; }
-.segment :checked + span { background: #fff; box-shadow: inset 0 0 0 2px var(--teal); color: var(--ink); }
+.segment span { display: grid; place-items: center; min-height: 48px; border-radius: 24px; color: var(--ink-soft); font-weight: 700; }
+.segment :checked + span { background: var(--teal); color: #fff; }
 .segment :focus-visible + span { outline: 3px solid var(--ink); outline-offset: 2px; }
 @media (min-width: 640px) { .confirm-prompt .btn { max-width: 400px; } .my-team { padding: 24px; } .my-team-empty { grid-template-columns: minmax(0, 1fr) auto; align-items: center; } .segment { max-width: 400px; } }
 
@@ -461,8 +466,10 @@ button.goal:active { opacity: .6; }
 .scorer-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .scorer-list .btn { width: 100%; min-height: 64px; padding-inline: 16px; border-radius: 32px; }
 .other-goals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding-top: 24px; border-top: 1px solid var(--line); }
-.other-goals .btn { padding-inline: 8px; background: var(--gym); }
-:is(.scorer-list, .other-goals) [aria-pressed='true'] { background: var(--teal); color: #fff; }
+.other-goals .btn { padding-inline: 8px; }
+/* 並んだ選択肢は、操作のボタンと見分けられるよう細い線で囲む */
+:is(.scorer-list, .other-goals, .choice-list) .btn { box-shadow: inset 0 0 0 1px var(--teal); color: var(--ink); }
+:is(.scorer-list, .other-goals) .btn[aria-pressed='true'] { background: var(--teal); color: #fff; }
 
 /* ---- 順位 ---- */
 .winner { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; overflow: hidden; padding: 24px; border-radius: 8px; background: linear-gradient(var(--ink), #005045); color: #fff; }
@@ -475,8 +482,8 @@ button.goal:active { opacity: .6; }
 .goal-lines .frame { stroke: #fff; stroke-width: 8; }
 .winner.is-3d .stage { opacity: 1; }
 .winner.is-3d .goal-lines { opacity: 0; }
-.winner .btn-ghost { background: rgb(0 61 52 / .8); }
-@media (hover: hover) { .winner .btn-ghost:hover { background: var(--ink); } }
+.winner .btn-text { padding-inline: 24px; border-radius: 24px; background: rgb(0 61 52 / .8); }
+@media (hover: hover) { .winner .btn-text:hover { background: var(--ink); } }
 @media (prefers-reduced-motion: no-preference) { .winner-name.is-goal { animation: goal .6s cubic-bezier(.2, 1.6, .4, 1); transform-origin: 0 50%; } }
 @keyframes goal { from { transform: scale(.88); } 40% { color: var(--accent); } }
 @media (min-width: 720px) {
@@ -557,7 +564,7 @@ tr > :last-child { padding-right: 16px; }
 @media (min-width: 640px) { .facts { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
 /* ---- ダイアログ ---- */
-dialog { --button: var(--teal); width: max(min(328px, 100% - 32px), min(90%, 592px)); max-width: none; max-height: none; margin: auto; padding: 0; border: 0; overflow: visible; background: none; color: var(--text); }
+dialog { width: max(min(328px, 100% - 32px), min(90%, 592px)); max-width: none; max-height: none; margin: auto; padding: 0; border: 0; overflow: visible; background: none; color: var(--text); }
 dialog:modal { overscroll-behavior: contain; }
 /* 後ろの画面を動かさない。スクロールバーの場所は scrollbar-gutter で残るので横にずれず、そこも幕と同じ色にする */
 html:has(dialog:modal) { overflow: hidden; background: #185048; }
@@ -575,9 +582,6 @@ dialog::backdrop { background: rgb(0 61 52 / .9); overflow: hidden; overscroll-b
 /* スマホは主なボタンを上にして縦に、広い画面は右にして横に並べる */
 .actions { position: sticky; bottom: 0; display: flex; flex-direction: column-reverse; gap: 16px; padding: 24px 24px 32px; background: #fff; }
 .actions .btn { min-height: 56px; }
-.actions .btn:not(.btn-primary, .btn-delete) { background: #fff; box-shadow: inset 0 0 0 3px currentColor; }
-.actions .btn:not(.btn-primary, .btn-delete, .btn-danger) { color: var(--teal); }
-@media (hover: hover) { .actions .btn:not(.btn-primary, .btn-delete, .btn-danger):hover { background: var(--floor-pale); color: var(--ink); } }
 @media (max-height: 640px) { .actions { position: static; } }
 @media (min-width: 640px) {
   dialog { width: min(784px, 100% - 64px); }
@@ -601,7 +605,6 @@ dialog[open] {
 /* ---- ハイコントラスト表示。背景色と影が消えるので、枠と選択の印を補う ---- */
 @media (forced-colors: active) {
   :is(.btn, .account, .chip > span, .segment, .half-action) { border: 1px solid; }
-  .tabs a.active::after { background: Highlight; }
   .tag { border: 1px solid; }
-  .segment :checked + span { background: Highlight; color: HighlightText; forced-color-adjust: none; }
+  :is(.segment :checked + span, .tabs a.active) { background: Highlight; color: HighlightText; forced-color-adjust: none; }
 }
