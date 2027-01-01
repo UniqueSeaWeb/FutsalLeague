@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { dateText, formatTime, parseTime, toTimeValue } from '../../../shared/date';
 import { createPlan, findConflicts, type Plan } from '../../../shared/schedule';
@@ -25,7 +25,7 @@ export function AdminSchedule({ onEdit, onClose }: { onEdit: () => void; onClose
   const { tournament, entries, matches, goals } = detail;
   useTitle(`対戦表の作成 - ${tournament.name}`);
   const { run, pending } = useAction();
-  const { confirm } = useFeedback();
+  const { confirm, toast } = useFeedback();
 
   const recorded = (m: Match) => m.finished || goals.some((g) => g.matchId === m.id);
   const hasRecords = matches.some(recorded);
@@ -48,6 +48,15 @@ export function AdminSchedule({ onEdit, onClose }: { onEdit: () => void; onClose
   const [draft, setDraft] = useState<{ plan: Plan; kept: Match[]; keepBefore: number | null; seed: number } | null>(null);
   const [error, setError] = useState('');
   const [editing, setEditing] = useState<Match | 'new' | null>(null);
+
+  // 案はボタンより下に出るので、組んだら見出しまで送る
+  const draftHead = useRef<HTMLHeadingElement>(null);
+  const hasDraft = draft !== null;
+  useEffect(() => {
+    if (!hasDraft) return;
+    draftHead.current?.focus({ preventScroll: true });
+    draftHead.current?.scrollIntoView({ block: 'start' });
+  }, [hasDraft]);
 
   const conflicts = useMemo(() => findConflicts(matches), [matches]);
 
@@ -171,7 +180,7 @@ export function AdminSchedule({ onEdit, onClose }: { onEdit: () => void; onClose
 
           {draft && (
             <section className="draft stack" aria-labelledby="draft">
-              <h3 id="draft">対戦表の案</h3>
+              <h3 id="draft" ref={draftHead} tabIndex={-1}>対戦表の案</h3>
               <dl className="facts">
                 <div><dt>試合時間</dt><dd><span className="num">{draft.plan.matchMinutes}</span>分</dd></div>
                 <div><dt>インターバル</dt><dd><span className="num">{draft.plan.intervalMinutes}</span>分</dd></div>
@@ -183,7 +192,7 @@ export function AdminSchedule({ onEdit, onClose }: { onEdit: () => void; onClose
               <DraftList matches={draft.plan.matches} nameOf={nameOf} />
               <div className="submit-bar button-row">
                 <button type="button" className="btn btn-primary" disabled={pending} onClick={save}><Icon name="check" />この対戦表を保存する</button>
-                <button type="button" className="btn" disabled={pending} onClick={() => generate(draft.seed + 1)}><Icon name="shuffle" />別の組み合わせにする</button>
+                <button type="button" className="btn" disabled={pending} onClick={() => { generate(draft.seed + 1); toast('別の組み合わせに変えました'); }}><Icon name="shuffle" />別の組み合わせにする</button>
               </div>
               <p className="muted small">保存したあと、1試合ずつ手直しできます。</p>
             </section>

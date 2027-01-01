@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router';
 import type { Entry, Member } from '../../../shared/types';
 import { api, errorMessage } from '../api';
 import { useLoad, useTitle } from '../hooks';
-import { Dialog, Field, Icon, Name, Notice, useAction, useFeedback } from '../ui';
+import { BackLink, Dialog, Field, Icon, Name, Notice, useAction, useFeedback } from '../ui';
 import { AddTeamsDialog } from './AdminOverview';
 import { useTournamentContext } from './context';
 import { MyTag } from './MyTeam';
@@ -112,7 +112,7 @@ export function TeamPage() {
   const { confirm, toast } = useFeedback();
   useTitle(entry ? `${entry.name}のメンバー` : 'チーム');
 
-  const back = <p><Link className="back" to={`/t/${detail.tournament.id}/teams`}><Icon name="back" />チーム一覧へ戻る</Link></p>;
+  const back = <BackLink to={`/t/${detail.tournament.id}/teams`}>チーム一覧へ戻る</BackLink>;
   if (!entry) return <>{back}<h1>チームが見つかりません</h1></>;
 
   const add = async () => {
@@ -232,9 +232,8 @@ export function RenameDialog({ title, label, initial, hint, onSave, onClose }: {
         }}
       >
         <div className="dialog-body stack">
-          {error && <Notice kind="error"><p>{error}</p></Notice>}
-          <Field label={label} {...(hint && { hint })}>
-            {(p) => <input {...p} type="text" required maxLength={30} autoComplete="off" autoFocus value={name} onChange={(e) => setName(e.target.value)} />}
+          <Field label={label} error={error} {...(hint && { hint })}>
+            {(p) => <input {...p} type="text" required maxLength={30} autoComplete="off" autoFocus value={name} onChange={(e) => { setName(e.target.value); setError(''); }} />}
           </Field>
         </div>
         <div className="actions">

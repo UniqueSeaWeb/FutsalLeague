@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { useParams } from 'react-router';
 import { formatTime } from '../../../shared/date';
 import { scoreOf } from '../../../shared/standings';
 import type { Goal, Match } from '../../../shared/types';
 import { api, errorMessage } from '../api';
 import { useTitle } from '../hooks';
-import { CourtLines, Dialog, Field, Icon, Name, Notice, useAction, useFeedback } from '../ui';
+import { BackLink, CourtLines, Dialog, Field, Icon, Name, Notice, useAction, useFeedback } from '../ui';
 import { useTournamentContext } from './context';
 
 export function MatchPage() {
@@ -18,7 +18,7 @@ export function MatchPage() {
   const { confirm } = useFeedback();
   useTitle(match ? `${nameOf(match.homeEntryId)} 対 ${nameOf(match.awayEntryId)}` : '試合');
 
-  const back = <p><Link className="back" to={`/t/${tournament.id}`}><Icon name="back" />対戦表へ戻る</Link></p>;
+  const back = <BackLink to={`/t/${tournament.id}`}>対戦表へ戻る</BackLink>;
   if (!match) {
     return <>{back}<h1>試合が見つかりません</h1><p>対戦表が組み直された可能性があります。</p></>;
   }

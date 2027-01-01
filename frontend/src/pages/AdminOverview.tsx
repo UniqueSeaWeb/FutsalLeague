@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import type { TournamentStatus } from '../../../shared/types';
 import { api } from '../api';
 import { useTitle } from '../hooks';
 import { DateField, Dialog, Field, Icon, Notice, useAction, useFeedback } from '../ui';
-import { TeamPicker } from './AdminNew';
+import { pickedTeams, TeamPicker, type Picked } from './AdminNew';
 import { useTournamentContext } from './context';
 
 const STEPS: { status: TournamentStatus; label: string; note: string }[] = [
@@ -103,9 +103,19 @@ export function AdminOverview() {
 
 export function AddTeamsDialog({ onClose }: { onClose: () => void }) {
   const { detail, refresh } = useTournamentContext();
-  const [names, setNames] = useState<string[]>([]);
+  const [picked, setPicked] = useState<Picked>({ teams: [], typed: '' });
+  const [error, setError] = useState('');
+  const names = pickedTeams(picked);
+  const exclude = detail.entries.map((e) => e.name);
+  const body = useRef<HTMLDivElement>(null);
   const { run, pending } = useAction();
   const add = async () => {
+    const taken = names.find((n) => exclude.includes(n));
+    if (names.length === 0 || taken) {
+      setError(taken ? `「${taken}」はすでに入っています。別の名前を入力してください。` : '追加するチームを選ぶか、名前を入力してください。');
+      body.current?.querySelector<HTMLInputElement>('input[type=text]')?.focus();
+      return;
+    }
     const ok = await run(async () => {
       await api('POST', `/admin/tournaments/${detail.tournament.id}/entries`, { names });
       await refresh();
@@ -114,10 +124,10 @@ export function AddTeamsDialog({ onClose }: { onClose: () => void }) {
   };
   return (
     <Dialog title="チームを追加" onClose={onClose}>
-      <div className="dialog-body"><TeamPicker value={names} onChange={setNames} exclude={detail.entries.map((e) => e.name)} /></div>
+      <div ref={body} className="dialog-body"><TeamPicker value={picked} onChange={setPicked} exclude={exclude} error={error} onError={setError} /></div>
       <div className="actions">
         <button type="button" className="btn" onClick={onClose}>やめる</button>
-        <button type="button" className="btn btn-primary" disabled={pending || names.length === 0} onClick={add}>
+        <button type="button" className="btn btn-primary" disabled={pending} onClick={add}>
           {names.length ? `${names.length}チームを追加する` : '追加する'}
         </button>
       </div>

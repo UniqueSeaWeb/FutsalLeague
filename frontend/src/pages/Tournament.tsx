@@ -117,7 +117,7 @@ export function MatchesPage() {
 }
 
 function MatchList({ onEdit }: { onEdit: () => void }) {
-  const { detail, isAdmin, mine, onlyMine, setOnlyMine } = useTournamentContext();
+  const { detail, isAdmin, canEditScores, mine, onlyMine, setOnlyMine } = useTournamentContext();
   const { tournament, matches } = detail;
   const now = useNow();
   useTitle(`対戦表 - ${tournament.name}`);
@@ -170,6 +170,7 @@ function MatchList({ onEdit }: { onEdit: () => void }) {
           <label><input type="radio" name="scope" checked={onlyMine} onChange={() => setOnlyMine(true)} /><span>マイチームだけ</span></label>
         </fieldset>
       )}
+      {canEditScores && tournament.status === 'active' && shown.length > 0 && <p className="muted">試合を押すと、得点を入力できます。</p>}
       {shown.length === 0 && <p>このチームの試合はまだありません。</p>}
       {split ? (
         <>

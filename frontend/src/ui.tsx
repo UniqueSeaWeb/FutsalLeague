@@ -2,6 +2,7 @@ import {
   createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState,
   type ReactNode,
 } from 'react';
+import { Link } from 'react-router';
 import { dateText } from '../../shared/date';
 import type { Result } from '../../shared/standings';
 import type { TournamentStatus } from '../../shared/types';
@@ -22,6 +23,7 @@ const ICONS = {
   trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5',
   back: 'M15 5l-7 7 7 7',
   next: 'M9 5l7 7-7 7',
+  eye: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
   lock: 'M5 11h14v9H5zM8 11V8a4 4 0 0 1 8 0v3',
   unlock: 'M5 11h14v9H5zM8 11V8a4 4 0 0 1 7.5-2',
   shuffle: 'M3 7h4l10 10h4M18 14l3 3-3 3M3 17h4l3-3M14 10l3-3h4M18 4l3 3-3 3',
@@ -128,16 +130,25 @@ export function LoadError({ message, onRetry }: { message: string; onRetry: () =
   );
 }
 
+/** 前の画面へ戻るリンク。前に見ていた位置へ戻る（App.tsx の Shell） */
+export const BackLink = ({ to, children }: { to: string; children: ReactNode }) => (
+  <p><Link className="back" to={to} state={{ restore: true }}><Icon name="back" />{children}</Link></p>
+);
+
 // ---- 入力欄 ----
 
-export function Field({ label, hint, children }: {
-  label: string; hint?: string; children: (props: { id: string; 'aria-describedby'?: string }) => ReactNode;
+interface FieldProps { id: string; 'aria-describedby'?: string; 'aria-invalid'?: true }
+/** error を渡すと、欄のすぐ下に理由を出して読み上げる */
+export function Field({ label, hint, error, children }: {
+  label: string; hint?: string; error?: string; children: (props: FieldProps) => ReactNode;
 }) {
   const id = useId();
+  const described = [error && `${id}-error`, hint && `${id}-hint`].filter(Boolean).join(' ');
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
-      {children({ id, ...(hint && { 'aria-describedby': `${id}-hint` }) })}
+      {children({ id, ...(described && { 'aria-describedby': described }), ...(error && { 'aria-invalid': true as const }) })}
+      {error && <p className="field-error" id={`${id}-error`} role="alert"><Icon name="alert" />{error}</p>}
       {hint && <p className="hint" id={`${id}-hint`}>{hint}</p>}
     </div>
   );
@@ -207,11 +218,15 @@ function Toast({ message, kind, onClose }: { message: string; kind: ToastKind; o
   const ref = useRef<HTMLDivElement>(null);
   const before = useRef<HTMLElement | null>(null);
   const [held, setHeld] = useState(false);
-  useLayoutEffect(() => { ref.current?.showPopover?.(); }, []);
-  // 指している間や、閉じるボタンにフォーカスがある間は消さない
+  useLayoutEffect(() => {
+    ref.current?.showPopover?.();
+    // 押したボタンが削除で消えると、キーボードや読み上げの位置が失われるので本文へ戻す
+    if (document.activeElement === document.body) document.getElementById('main')?.focus({ preventScroll: true });
+  }, []);
+  // 指している間や、閉じるボタンにフォーカスがある間は消さない。失敗は見逃すと困るので、閉じるまで残す
   useEffect(() => {
-    if (held) return;
-    const timer = setTimeout(onClose, kind === 'success' || kind === 'info' ? 5000 : 10000);
+    if (held || kind === 'error') return;
+    const timer = setTimeout(onClose, kind === 'warn' ? 10000 : 5000);
     return () => clearTimeout(timer);
   }, [held, kind, onClose]);
   return (

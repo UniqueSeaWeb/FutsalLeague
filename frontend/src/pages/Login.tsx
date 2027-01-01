@@ -1,14 +1,15 @@
-import { useState, type ReactNode } from 'react';
-import { Link } from 'react-router';
+import { useRef, useState, type ReactNode } from 'react';
 import { api, errorMessage, setSession, useIsAdmin } from '../api';
 import { useTitle } from '../hooks';
-import { Dialog, Field, Icon, Notice, useAction, useFeedback } from '../ui';
+import { BackLink, Dialog, Field, Icon, useAction, useFeedback } from '../ui';
 
 /** ログインすると、いま開いている画面に管理者の機能が加わる（URLは変わらない） */
 function LoginForm({ onDone }: { onDone?: () => void }) {
   const [password, setPassword] = useState('');
+  const [visible, setVisible] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
   const { toast } = useFeedback();
   return (
     <form
@@ -26,13 +27,18 @@ function LoginForm({ onDone }: { onDone?: () => void }) {
         } catch (err) {
           setError(errorMessage(err));
           setBusy(false);
+          input.current?.focus();
         }
       }}
     >
       <p>大会の作成や対戦表の変更には、管理者パスワードが必要です。得点入力やメンバー登録は、ログインなしで使えます。</p>
-      {error && <Notice kind="error"><p>{error}</p></Notice>}
-      <Field label="パスワード">
-        {(p) => <input {...p} type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />}
+      <Field label="パスワード" error={error}>
+        {(p) => (
+          <div className="password">
+            <input {...p} ref={input} type={visible ? 'text' : 'password'} required autoComplete="current-password" autoCapitalize="none" spellCheck={false} value={password} onChange={(e) => { setPassword(e.target.value); setError(''); }} />
+            <button type="button" className="btn-icon" aria-label="パスワードを表示" aria-pressed={visible} onClick={() => setVisible(!visible)}><Icon name="eye" /></button>
+          </div>
+        )}
       </Field>
       <button type="submit" className="btn btn-primary btn-wide" disabled={busy}>ログインする</button>
     </form>
@@ -77,7 +83,7 @@ function LoginRequired() {
     <div className="page page-narrow stack">
       <h1>管理者ログイン</h1>
       <div className="card"><LoginForm /></div>
-      <p><Link className="back" to="/"><Icon name="back" />大会一覧へ戻る</Link></p>
+      <BackLink to="/">大会一覧へ戻る</BackLink>
     </div>
   );
 }

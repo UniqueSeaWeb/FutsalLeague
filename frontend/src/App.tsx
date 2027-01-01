@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { HashRouter, Link, Navigate, Outlet, Route, Routes, useLocation, useParams } from 'react-router';
 import { useTitle } from './hooks';
 import { AdminNew } from './pages/AdminNew';
@@ -12,16 +12,25 @@ import { MatchesPage, TournamentLayout } from './pages/Tournament';
 import { FeedbackProvider, Logo } from './ui';
 
 function Shell() {
-  const { pathname } = useLocation();
+  const { pathname, state } = useLocation();
   const main = useRef<HTMLElement>(null);
   const first = useRef(true);
+  const path = useRef(pathname);
+  const positions = useRef(new Map<string, number>());
 
-  // 画面が変わったら先頭へ戻し、読み上げ位置も本文へ移す
   useEffect(() => {
+    const save = () => positions.current.set(path.current, window.scrollY);
+    window.addEventListener('scroll', save, { passive: true });
+    return () => window.removeEventListener('scroll', save);
+  }, []);
+
+  // 画面が変わったら先頭へ戻し、読み上げ位置も本文へ移す。「〜へ戻る」のリンクだけは、前に見ていた位置へ戻す
+  useLayoutEffect(() => {
     if (first.current) { first.current = false; return; }
-    window.scrollTo(0, 0);
+    path.current = pathname;
+    window.scrollTo(0, (state as { restore?: boolean } | null)?.restore ? positions.current.get(pathname) ?? 0 : 0);
     main.current?.focus({ preventScroll: true });
-  }, [pathname]);
+  }, [pathname, state]);
 
   return (
     <>

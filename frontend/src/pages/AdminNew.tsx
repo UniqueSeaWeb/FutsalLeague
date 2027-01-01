@@ -1,19 +1,26 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { useNavigate } from 'react-router';
 import { api } from '../api';
 import { useLoad, useTitle } from '../hooks';
-import { DateField, Field, Icon, Name, useAction, useFeedback } from '../ui';
+import { BackLink, DateField, Field, Icon, Name, useAction } from '../ui';
+
+export interface Picked { teams: string[]; typed: string }
+const clean = (name: string) => name.replace(/\s+/g, ' ').trim();
+/** 「加える」を押し忘れて入力欄に残っている名前も含めた、追加するチーム */
+export const pickedTeams = ({ teams, typed }: Picked) => [...new Set([...teams, clean(typed)])].filter(Boolean);
 
 /** 過去のチームから選ぶ、または新しい名前を入力して、追加するチームを決める */
-export function TeamPicker({ value, onChange, exclude = [] }: {
-  value: string[]; onChange: (names: string[]) => void; exclude?: string[];
+export function TeamPicker({ value, onChange, exclude = [], error = '', onError }: {
+  value: Picked; onChange: (next: Picked) => void; exclude?: string[]; error?: string; onError: (message: string) => void;
 }) {
+  const { teams, typed } = value;
   const { data } = useLoad<{ name: string }[]>('/admin/past-teams');
-  const { toast } = useFeedback();
-  const [name, setName] = useState('');
   const past = (data ?? []).map((t) => t.name).filter((n) => !exclude.includes(n));
-  const added = value.filter((n) => !past.includes(n));
-  const toggle = (n: string) => onChange(value.includes(n) ? value.filter((v) => v !== n) : [...value, n]);
+  const added = teams.filter((n) => !past.includes(n));
+  const toggle = (n: string) => {
+    onError('');
+    onChange({ typed, teams: teams.includes(n) ? teams.filter((v) => v !== n) : [...teams, n] });
+  };
 
   return (
     <div className="stack">
@@ -22,8 +29,8 @@ export function TeamPicker({ value, onChange, exclude = [] }: {
           <legend>過去に参加したチームから選ぶ</legend>
           {past.map((n) => (
             <label key={n} className="chip">
-              <input type="checkbox" checked={value.includes(n)} onChange={() => toggle(n)} />
-              <span><Icon name={value.includes(n) ? 'check' : 'plus'} /><Name text={n} /></span>
+              <input type="checkbox" checked={teams.includes(n)} onChange={() => toggle(n)} />
+              <span><Icon name={teams.includes(n) ? 'check' : 'plus'} /><Name text={n} /></span>
             </label>
           ))}
         </fieldset>
@@ -32,15 +39,14 @@ export function TeamPicker({ value, onChange, exclude = [] }: {
         className="inline-form"
         onSubmit={(e) => {
           e.preventDefault();
-          const n = name.replace(/\s+/g, ' ').trim();
+          const n = clean(typed);
           if (!n) return;
-          if (value.includes(n) || exclude.includes(n)) { toast(`「${n}」はすでに入っています`, 'warn'); return; }
-          onChange([...value, n]);
-          setName('');
+          if (teams.includes(n) || exclude.includes(n)) { onError(`「${n}」はすでに入っています。別の名前を入力してください。`); return; }
+          onChange({ teams: [...teams, n], typed: '' });
         }}
       >
-        <Field label="新しいチーム名" hint="合併は「営企・情シス」、分割は「営企A」「営企B」のように入力します。">
-          {(p) => <input {...p} type="text" required maxLength={30} autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} />}
+        <Field label="新しいチーム名" error={error} hint="合併は「営企・情シス」、分割は「営企A」「営企B」のように入力します。">
+          {(p) => <input {...p} type="text" required maxLength={30} autoComplete="off" value={typed} onChange={(e) => { onChange({ teams, typed: e.target.value }); onError(''); }} />}
         </Field>
         <button type="submit" className="btn"><Icon name="plus" />加える</button>
       </form>
@@ -55,35 +61,49 @@ export function TeamPicker({ value, onChange, exclude = [] }: {
   );
 }
 
+const DRAFT = 'futsal-league:new-tournament';
+interface Draft extends Picked { name: string; heldOn: string }
+const EMPTY: Draft = { name: '', heldOn: '', teams: [], typed: '' };
+
 export function AdminNew() {
   useTitle('新しい大会を作る');
   const navigate = useNavigate();
-  const [name, setName] = useState('');
-  const [heldOn, setHeldOn] = useState('');
-  const [teams, setTeams] = useState<string[]>([]);
+  // 途中で別の画面に移ったりログインが切れたりしても、タブを閉じるまでは入力を残す
+  const [draft, setDraft] = useState<Draft>(() => {
+    try { return { ...EMPTY, ...JSON.parse(sessionStorage.getItem(DRAFT) ?? '{}') as Partial<Draft> }; } catch { return EMPTY; }
+  });
+  const update = (next: Partial<Draft>) => {
+    const merged = { ...draft, ...next };
+    setDraft(merged);
+    try { sessionStorage.setItem(DRAFT, JSON.stringify(merged)); } catch { /* 残せなくても作成はできる */ }
+  };
+  const [error, setError] = useState('');
+  const { name, heldOn } = draft;
+  const teams = pickedTeams(draft);
   const { run, pending } = useAction();
 
   const create = () => run(async () => {
     const { id } = await api<{ id: string }>('POST', '/admin/tournaments', { name, heldOn, teams });
+    try { sessionStorage.removeItem(DRAFT); } catch { /* 何もしない */ }
     void navigate(`/t/${id}`, { replace: true });
   }, '大会を作成しました');
 
   return (
     <div className="page stack">
-      <p><Link className="back" to="/"><Icon name="back" />大会一覧へ戻る</Link></p>
+      <BackLink to="/">大会一覧へ戻る</BackLink>
       <h1>新しい大会を作る</h1>
       <form id="create" className="form-grid card" onSubmit={(e) => { e.preventDefault(); void create(); }}>
         <Field label="大会名">
-          {(p) => <input {...p} type="text" required maxLength={50} autoComplete="off" placeholder="例：20XX年度第N回本社部フットサルリーグ" value={name} onChange={(e) => setName(e.target.value)} />}
+          {(p) => <input {...p} type="text" required maxLength={50} autoComplete="off" placeholder="例：20XX年度第N回本社部フットサルリーグ" value={name} onChange={(e) => update({ name: e.target.value })} />}
         </Field>
-        <DateField label="開催日（任意）" hint="空欄でも作成できます。あとから「管理」で設定できます。" value={heldOn} onChange={setHeldOn} />
+        <DateField label="開催日（任意）" hint="空欄でも作成できます。あとから「管理」で設定できます。" value={heldOn} onChange={(v) => update({ heldOn: v })} />
       </form>
       <section className="stack card" aria-labelledby="teams">
         <div className="section-head">
           <h2 id="teams">参加チーム</h2>
           <p className="muted"><span className="num">{teams.length}</span>チーム</p>
         </div>
-        <TeamPicker value={teams} onChange={setTeams} />
+        <TeamPicker value={draft} onChange={update} error={error} onError={setError} />
       </section>
       <div className="submit-bar">
         <button type="submit" form="create" className="btn btn-primary btn-wide" disabled={pending}>
