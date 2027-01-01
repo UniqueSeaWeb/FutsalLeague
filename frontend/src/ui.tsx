@@ -2,6 +2,7 @@ import {
   createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState,
   type ReactNode,
 } from 'react';
+import { dateText } from '../../shared/date';
 import type { TournamentStatus } from '../../shared/types';
 import { errorMessage } from './api';
 import { splitPhrases } from './phrases';
@@ -127,7 +128,7 @@ export function Field({ label, hint, children }: {
   );
 }
 
-/** 任意の日付。iOSの日付選択では空に戻せないことがあるため、クリアボタンを付ける */
+/** 任意の日付。iOSの日付選択では空に戻せないことがあるため、クリアボタンを付ける。placeholderが使えないので、空なら今日の日付を薄く重ねる */
 export function DateField({ label, hint, value, onChange }: {
   label: string; hint?: string; value: string; onChange: (value: string) => void;
 }) {
@@ -135,7 +136,10 @@ export function DateField({ label, hint, value, onChange }: {
     <Field label={label} {...(hint && { hint })}>
       {(p) => (
         <div className="date-row">
-          <input {...p} type="date" value={value} onChange={(e) => onChange(e.target.value)} />
+          <div className={value ? 'date-input' : 'date-input is-empty'}>
+            <input {...p} type="date" value={value} onChange={(e) => onChange(e.target.value)} />
+            {!value && <span aria-hidden="true">{dateText(new Date()).replaceAll('-', '/')}</span>}
+          </div>
           <button type="button" className="btn" aria-label="日付をクリア" disabled={!value} onClick={() => onChange('')}>クリア</button>
         </div>
       )}

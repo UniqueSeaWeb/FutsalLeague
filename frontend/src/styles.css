@@ -193,8 +193,13 @@ progress::-moz-progress-bar { border-radius: 4px; background: var(--accent); }
   .field input:is([type='date'], [type='time']) { display: flex; align-items: center; line-height: 52px; }
 }
 .field input::-webkit-date-and-time-value { text-align: left; }
-.date-row { display: flex; align-items: center; gap: 8px; }
+.date-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .date-row .btn { flex: none; }
+.date-input { position: relative; flex: 1 1 176px; min-width: 0; }
+.date-input span { position: absolute; inset: 0 auto 0 18px; display: flex; align-items: center; color: #55756f; pointer-events: none; }
+.date-input.is-empty input:not(:focus) { color: transparent; }
+.date-input input:focus + span { display: none; }
+@media (forced-colors: active) { .date-input span { display: none; } }
 .field select { padding-right: 48px; -webkit-appearance: none; appearance: none; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23008673' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 16px center / 24px; }
 .field :is(input, select):focus-visible { border-color: var(--teal); outline: 4px solid var(--accent-soft); outline-offset: 0; box-shadow: none; }
 .field :is(input, select):disabled { background-color: #e8f1ef; color: var(--ink-soft); }
