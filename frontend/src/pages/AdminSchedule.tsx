@@ -6,7 +6,7 @@ import { scoreOf } from '../../../shared/standings';
 import type { Match, MatchInput, ScheduleInput, Tournament } from '../../../shared/types';
 import { api, errorMessage } from '../api';
 import { useTitle } from '../hooks';
-import { Dialog, Field, Icon, Name, Notice, useAction, useFeedback } from '../ui';
+import { Dialog, Field, Icon, Name, Notice, useAction, useFeedback, type ToastKind } from '../ui';
 import { useTournamentContext } from './context';
 
 /** 空欄は「自動」 */
@@ -110,7 +110,7 @@ export function AdminSchedule({ onEdit, onClose }: { onEdit: () => void; onClose
     };
     await run(async () => {
       try { await api('PUT', `/admin/tournaments/${tournament.id}/schedule`, body); } finally { await refresh(); }
-    }, '残りの試合を削除しました');
+    }, '残りの試合を削除しました', 'info');
   };
 
   if (active.length < 2) {
@@ -279,17 +279,17 @@ function MatchDialog({ match, recorded, onClose }: { match: Match | null; record
   const id = match?.id ?? 'new';
   const conflict = input && findConflicts([...matches.filter((m) => m.id !== id), { ...input, id }]).get(id);
 
-  const submit = async (action: () => Promise<unknown>, message: string) => {
+  const submit = async (action: () => Promise<unknown>, message: string, kind?: ToastKind) => {
     setBusy(true);
     setError('');
-    try { await action(); await refresh(); toast(message); onClose(); } catch (e) { setError(errorMessage(e)); setBusy(false); }
+    try { await action(); await refresh(); toast(message, kind); onClose(); } catch (e) { setError(errorMessage(e)); setBusy(false); }
   };
   const remove = async () => {
     const ok = await confirm({
       title: '試合を削除しますか', body: <p>{recorded ? 'この試合の得点の記録も消えます。元に戻せません。' : '対戦表からこの試合を削除します。'}</p>,
       action: '試合を削除する', danger: true,
     });
-    if (ok) await submit(() => api('DELETE', `/admin/matches/${match!.id}`), '試合を削除しました');
+    if (ok) await submit(() => api('DELETE', `/admin/matches/${match!.id}`), '試合を削除しました', 'info');
   };
   const teamSelect = (label: string, value: string, set: (v: string) => void) => (
     <Field label={label}>

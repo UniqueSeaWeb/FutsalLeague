@@ -48,7 +48,7 @@ export function AccountButton() {
     return (
       <button
         type="button" className="account" disabled={pending}
-        onClick={() => run(async () => { await api('POST', '/admin/logout'); setSession(null); }, 'ログアウトしました')}
+        onClick={() => run(async () => { await api('POST', '/admin/logout'); setSession(null); }, 'ログアウトしました', 'info')}
       >
         <Icon name="logout" />ログアウト
       </button>

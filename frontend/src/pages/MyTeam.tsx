@@ -66,7 +66,7 @@ export function MyTeamCard() {
 function MyTeamDialog({ onClose }: { onClose: () => void }) {
   const { detail, mine, setMine } = useTournamentContext();
   const { toast } = useFeedback();
-  const choose = (id: string, message: string) => { setMine(id); toast(message); onClose(); };
+  const choose = (id: string, message: string) => { setMine(id); toast(message, id ? 'success' : 'info'); onClose(); };
   return (
     <Dialog title="マイチームを選ぶ" onClose={onClose}>
       <div className="dialog-body stack-tight">

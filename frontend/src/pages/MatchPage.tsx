@@ -52,7 +52,7 @@ export function MatchPage() {
     if (!ok) return;
     await run(
       async () => { await api('PUT', `/matches/${match.id}/finished`, { finished }, { retry: true }); await refresh(); },
-      finished ? '結果を確定しました' : '確定を取り消しました',
+      finished ? '結果を確定しました' : '確定を取り消しました', finished ? 'success' : 'info',
     );
   };
   const removeGoal = async (g: Goal) => {
@@ -62,7 +62,7 @@ export function MatchPage() {
       body: <p>{nameOf(g.entryId)}の得点（{scorer(g)}）を取り消します。</p>,
       action: '得点を取り消す', danger: true,
     });
-    if (ok) await run(async () => { await api('DELETE', `/goals/${g.id}`, undefined, { retry: true }); await refresh(); }, '得点を取り消しました');
+    if (ok) await run(async () => { await api('DELETE', `/goals/${g.id}`, undefined, { retry: true }); await refresh(); }, '得点を取り消しました', 'info');
   };
 
   const half = (entryId: string, value: number) => {

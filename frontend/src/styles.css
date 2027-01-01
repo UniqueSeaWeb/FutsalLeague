@@ -241,10 +241,19 @@ fieldset { min-width: 0; padding: 0; border: 0; }
 .notice { display: flex; gap: 8px; padding: 16px; border-radius: 8px; background: var(--floor-pale); }
 .notice-warn { background: var(--accent-pale); }
 .notice-error { background: #fdeceb; color: #8c1d18; }
-.toast { inset: auto 16px calc(var(--tab-height) + 16px + var(--safe-bottom)); display: flex; gap: 8px; align-items: center; width: fit-content; max-width: calc(100% - 32px); margin: 0 auto; padding: 16px 24px 16px 16px; border: 0; border-radius: 32px; background: var(--ink); color: #fff; font-weight: 600; line-height: 24px; position: fixed; pointer-events: none; }
-.toast .icon { color: var(--accent); }
-.toast-error { background: #8c1d18; }
-.toast-error .icon { color: #fff; }
+/* 登録・更新は緑、削除・取り消しは青、注意は黄、失敗は赤 */
+.toast { --tone: #4ca85a; position: fixed; inset: auto 16px calc(var(--tab-height) + 16px + var(--safe-bottom)); display: flex; align-items: flex-start; gap: 8px; width: auto; max-width: 480px; margin: 0 auto; padding: 8px 8px 8px 24px; border: 0; background: #d7eede; color: #2b2b2b; font-weight: 700; line-height: 24px; pointer-events: none; }
+.toast-info { --tone: #3f8fc1; background: #d4e8f1; }
+.toast-warn { --tone: #e79f33; background: #faeccf; }
+.toast-error { --tone: #c0272c; background: #fae5e4; }
+.toast p { flex: 1; min-width: 0; padding-block: 12px; }
+.toast > .icon { margin-block: 12px; padding: 4px; border-radius: 50%; background: var(--tone); color: #fff; stroke-width: 4; }
+.toast button { display: grid; place-items: center; flex: none; width: 48px; height: 48px; padding: 0; border: 0; background: none; cursor: pointer; pointer-events: auto; } /* ほかの部分は、後ろのボタンを押せるように通す */
+.toast button:hover { background: rgb(0 0 0 / .08); }
+/* ダイアログを開いている間は、後ろの要素とみなされて押せないため隠す */
+body:has(dialog:modal) .toast button { display: none; }
+body:has(dialog:modal) .toast { inset: 16px 16px auto; padding-right: 24px; }
+@media (min-width: 800px) { .toast { bottom: 24px; } }
 
 /* ---- 一覧 ---- */
 .rows.card { padding-block: 8px; }
@@ -491,26 +500,42 @@ tr > :last-child { padding-right: 16px; }
 .submit-bar.button-row { display: flex; }
 @media (min-width: 640px) { .facts { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
-/* ---- ダイアログ（スマホは下から出るシート） ---- */
-dialog { width: min(560px, 100%); max-width: none; max-height: calc(100dvh - 32px); margin: auto auto 0; padding: 0; border: 0; border-radius: 16px 16px 0 0; color: inherit; }
+/* ---- ダイアログ ---- */
+dialog { width: max(min(328px, 100% - 32px), min(90%, 592px)); max-width: none; max-height: none; margin: auto; padding: 0; border: 0; overflow: visible; background: none; color: var(--ink); }
 dialog:modal { overscroll-behavior: contain; }
-dialog::backdrop { background: rgb(0 61 52 / .6); overflow: hidden; overscroll-behavior: contain; }
-.dialog-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 24px 16px 8px 24px; background: #fff; }
+dialog::backdrop { background: rgb(0 61 52 / .84); overflow: hidden; overscroll-behavior: contain; }
+.dialog-panel { max-height: 90vh; max-height: 90dvh; overflow: auto; overscroll-behavior: contain; border-radius: 24px; background: #fff; }
+/* 角にかかる丸いボタン。見た目は32px、押せる範囲は48px */
+.dialog-close { position: absolute; top: -24px; right: -16px; z-index: 1; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ink); cursor: pointer; }
+.dialog-close .icon { width: 32px; height: 32px; padding: 4px; border-radius: 50%; background: var(--accent); stroke-width: 2.5; }
+.dialog-close:hover .icon { background: var(--accent-soft); }
+.dialog-panel > h1 { padding: 32px 24px 16px; font-size: 22px; line-height: 32px; }
 .draft-teams { min-width: 0; }
-.dialog-head h1 { min-width: 0; font-size: 22px; line-height: 32px; }
-.dialog-body { padding: 8px 24px calc(24px + var(--safe-bottom)); }
+.dialog-body { padding: 0 24px 32px; }
 .dialog-body > * + *:not(.stack > *) { margin-top: 16px; }
-.dialog-body:has(+ .actions) { padding-bottom: 24px; }
-.actions { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 16px 24px calc(16px + var(--safe-bottom)); background: #fff; box-shadow: 0 -1px 0 var(--line); }
-.actions .btn-danger:first-child:not(:last-child) { margin-right: auto; }
-@media (min-width: 640px) { dialog { margin: auto; border-radius: 16px; } }
+.dialog-body:has(+ .actions) { padding-bottom: 0; }
+/* スマホは主なボタンを上にして縦に、広い画面は右にして横に並べる */
+.actions { position: sticky; bottom: 0; display: flex; flex-direction: column-reverse; gap: 16px; padding: 24px 24px 32px; background: #fff; }
+.actions .btn { min-height: 56px; border-radius: 32px; }
+.actions .btn:not(.btn-primary, .btn-delete) { background: #fff; box-shadow: inset 0 0 0 2px currentColor; }
+.actions .btn:not(.btn-primary, .btn-delete, .btn-danger, :hover) { color: var(--teal); }
+.actions .btn:not(.btn-primary, .btn-delete):hover { background: var(--floor-pale); }
+.btn-delete { background: #c0272c; color: #fff; }
+.btn-delete:hover { background: #8c1d18; }
+@media (max-height: 640px) { .actions { position: static; } }
+@media (min-width: 640px) {
+  dialog { width: fit-content; min-width: 480px; max-width: min(784px, 100% - 64px); }
+  .dialog-panel { max-height: min(560px, 90dvh); }
+  .actions { flex-direction: row; justify-content: center; gap: 24px; padding-block: 16px; }
+  .actions .btn { flex: 1; max-width: 240px; min-height: 48px; }
+}
 dialog[open] {
   opacity: 1;
   transition: opacity .24s ease-out, transform .24s ease-out;
   @starting-style { opacity: 0; }
   @media (prefers-reduced-motion: no-preference) {
     transform: none;
-    @starting-style { transform: translateY(64px); }
+    @starting-style { transform: translateY(16px); }
   }
   @media (prefers-reduced-motion: reduce) { transition-duration: .1s; }
 }

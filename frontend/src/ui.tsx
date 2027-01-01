@@ -28,6 +28,7 @@ const ICONS = {
   clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3.5 2',
   alert: 'M12 4l9.5 16h-19zM12 10v4M12 17v.01',
   info: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 8v.01',
+  exclaim: 'M12 5v8M12 18v.01',
   link: 'M10 14a4 4 0 0 0 5.7 0l3.5-3.5a4 4 0 0 0-5.7-5.7L12 6.3M14 10a4 4 0 0 0-5.7 0l-3.5 3.5a4 4 0 0 0 5.7 5.7L12 17.7',
   settings: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4',
   logout: 'M10 4H5v16h5M14 8l4 4-4 4M18 12H9',
@@ -180,11 +181,11 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
       onCancel={(e) => { e.preventDefault(); onClose(); }}
       onClose={(e) => { if (!e.currentTarget.open) onClose(); }}
     >
-      <div className="dialog-head">
+      <button type="button" className="dialog-close" aria-label="閉じる" onClick={onClose}><Icon name="close" /></button>
+      <div className="dialog-panel">
         <h1 id={titleId}><Name text={title} lines={2} /></h1>
-        <button type="button" className="btn-icon" aria-label="閉じる" onClick={onClose}><Icon name="close" /></button>
+        {children}
       </div>
-      {children}
     </dialog>
   );
 }
@@ -192,36 +193,47 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
 // ---- 通知と確認 ----
 
 interface ConfirmOptions { title: string; body: ReactNode; action: string; danger?: boolean }
+/** success: 登録・更新した / info: 削除・取り消した / warn: 受け付けられない操作 / error: 失敗した */
+export type ToastKind = 'success' | 'info' | 'warn' | 'error';
 interface Feedback {
-  toast: (message: string, kind?: 'ok' | 'error') => void;
+  toast: (message: string, kind?: ToastKind) => void;
   confirm: (options: ConfirmOptions) => Promise<boolean>;
 }
 const FeedbackContext = createContext<Feedback | null>(null);
 export const useFeedback = () => useContext(FeedbackContext)!;
 
 /** ダイアログより手前に出すため popover として表示する（読み上げは role="status" の要素が担う） */
-function Toast({ message, kind }: { message: string; kind: 'ok' | 'error' }) {
-  const ref = useRef<HTMLParagraphElement>(null);
+function Toast({ message, kind, onClose }: { message: string; kind: ToastKind; onClose: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const before = useRef<HTMLElement | null>(null);
+  const [held, setHeld] = useState(false);
   useLayoutEffect(() => { ref.current?.showPopover?.(); }, []);
+  // 指している間や、閉じるボタンにフォーカスがある間は消さない
+  useEffect(() => {
+    if (held) return;
+    const timer = setTimeout(onClose, kind === 'success' || kind === 'info' ? 5000 : 10000);
+    return () => clearTimeout(timer);
+  }, [held, kind, onClose]);
   return (
-    <p ref={ref} popover="manual" aria-hidden="true" className={`toast toast-${kind}`}>
-      <Icon name={kind === 'ok' ? 'check' : 'alert'} />{message}
-    </p>
+    <div
+      ref={ref} popover="manual" role="region" aria-label="お知らせ" className={`toast toast-${kind}`}
+      onPointerEnter={() => setHeld(true)} onPointerLeave={() => setHeld(false)}
+      onFocus={(e) => { before.current = e.relatedTarget as HTMLElement | null; setHeld(true); }} onBlur={() => setHeld(false)}
+    >
+      <Icon name={kind === 'success' ? 'check' : 'exclaim'} />
+      <p aria-hidden="true">{message}</p>
+      <button type="button" aria-label="お知らせを閉じる" onClick={() => { before.current?.focus({ preventScroll: true }); onClose(); }}><Icon name="close" /></button>
+    </div>
   );
 }
 
 export function FeedbackProvider({ children }: { children: ReactNode }) {
-  const [toast, setToast] = useState<{ message: string; kind: 'ok' | 'error'; key: number } | null>(null);
+  const [toast, setToast] = useState<{ message: string; kind: ToastKind; key: number } | null>(null);
   const [asking, setAsking] = useState<(ConfirmOptions & { resolve: (ok: boolean) => void }) | null>(null);
 
-  useEffect(() => {
-    if (!toast) return;
-    const timer = setTimeout(() => setToast(null), toast.kind === 'error' ? 8000 : 3000);
-    return () => clearTimeout(timer);
-  }, [toast]);
-
+  const closeToast = useCallback(() => setToast(null), []);
   const value = useMemo<Feedback>(() => ({
-    toast: (message, kind = 'ok') => setToast({ message, kind, key: Date.now() }),
+    toast: (message, kind = 'success') => setToast({ message, kind, key: Date.now() }),
     confirm: (options) => new Promise((resolve) => setAsking({ ...options, resolve })),
   }), []);
   const answer = (ok: boolean) => { asking?.resolve(ok); setAsking(null); };
@@ -230,13 +242,13 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
     <FeedbackContext value={value}>
       {children}
       <p className="sr-only" role="status">{toast?.message}</p>
-      {toast && <Toast key={toast.key} message={toast.message} kind={toast.kind} />}
+      {toast && <Toast key={toast.key} message={toast.message} kind={toast.kind} onClose={closeToast} />}
       {asking && (
         <Dialog title={asking.title} onClose={() => answer(false)}>
           <div className="dialog-body">{asking.body}</div>
           <div className="actions">
             <button type="button" className="btn" autoFocus onClick={() => answer(false)}>やめる</button>
-            <button type="button" className={asking.danger ? 'btn btn-danger' : 'btn btn-primary'} onClick={() => answer(true)}>
+            <button type="button" className={asking.danger ? 'btn btn-delete' : 'btn btn-primary'} onClick={() => answer(true)}>
               {asking.action}
             </button>
           </div>
@@ -251,13 +263,13 @@ export function useAction() {
   const { toast } = useFeedback();
   const [pending, setPending] = useState(false);
   const busy = useRef(false);
-  const run = useCallback(async (action: () => Promise<unknown>, success?: string): Promise<boolean> => {
+  const run = useCallback(async (action: () => Promise<unknown>, success?: string, kind?: ToastKind): Promise<boolean> => {
     if (busy.current) return false;
     busy.current = true;
     setPending(true);
     try {
       await action();
-      if (success) toast(success);
+      if (success) toast(success, kind);
       return true;
     } catch (e) {
       toast(errorMessage(e), 'error');

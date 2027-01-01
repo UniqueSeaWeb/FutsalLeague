@@ -72,7 +72,7 @@ function TeamSettings({ entry }: { entry: Entry }) {
         void navigate(`/t/${tournament.id}/teams`, { replace: true });
       }
       await refresh();
-    }, recorded ? `${entry.name}を棄権にしました` : `${entry.name}を不参加にしました`);
+    }, recorded ? `${entry.name}を棄権にしました` : `${entry.name}を不参加にしました`, 'info');
   };
   const rejoin = () => run(async () => {
     await api('PATCH', `/admin/entries/${entry.id}`, { withdrawn: false }, { retry: true });
@@ -128,7 +128,7 @@ export function TeamPage() {
     const ok = await confirm({
       title: 'メンバーを削除しますか', body: <p>{m.name}さんを{entry.name}から削除します。</p>, action: '削除する', danger: true,
     });
-    if (ok) await run(async () => { await api('DELETE', `/members/${m.id}`, undefined, { retry: true }); await refresh(); }, `${m.name}さんを削除しました`);
+    if (ok) await run(async () => { await api('DELETE', `/members/${m.id}`, undefined, { retry: true }); await refresh(); }, `${m.name}さんを削除しました`, 'info');
   };
 
   return (
@@ -140,7 +140,7 @@ export function TeamPage() {
       </div>
       <button
         type="button" className={`btn btn-wide${isMine ? ' btn-mine' : ''}`}
-        onClick={() => { setMine(isMine ? '' : entry.id); toast(isMine ? 'マイチームの登録を解除しました' : 'マイチームに登録しました'); }}
+        onClick={() => { setMine(isMine ? '' : entry.id); toast(isMine ? 'マイチームの登録を解除しました' : 'マイチームに登録しました', isMine ? 'info' : 'success'); }}
       >
         {isMine ? 'マイチームの登録を解除する' : 'マイチームに登録する'}
       </button>

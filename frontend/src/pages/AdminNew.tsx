@@ -34,7 +34,7 @@ export function TeamPicker({ value, onChange, exclude = [] }: {
           e.preventDefault();
           const n = name.replace(/\s+/g, ' ').trim();
           if (!n) return;
-          if (value.includes(n) || exclude.includes(n)) { toast(`「${n}」はすでに入っています`, 'error'); return; }
+          if (value.includes(n) || exclude.includes(n)) { toast(`「${n}」はすでに入っています`, 'warn'); return; }
           onChange([...value, n]);
           setName('');
         }}

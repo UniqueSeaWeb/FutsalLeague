@@ -50,11 +50,11 @@ export function AdminOverview() {
       body: <p>「{tournament.name}」の対戦表、得点、メンバーがすべて消えます。元に戻せません。</p>,
       action: '大会を削除する', danger: true,
     });
-    if (ok) await run(async () => { await api('DELETE', `/admin/tournaments/${tournament.id}`); void navigate('/', { replace: true }); }, '大会を削除しました');
+    if (ok) await run(async () => { await api('DELETE', `/admin/tournaments/${tournament.id}`); void navigate('/', { replace: true }); }, '大会を削除しました', 'info');
   };
   const copy = async () => {
     try { await navigator.clipboard.writeText(url); toast('URLをコピーしました'); }
-    catch { toast('コピーできませんでした。表示されているURLを選択してコピーしてください。', 'error'); }
+    catch { toast('コピーできませんでした。表示されているURLを選択してコピーしてください。', 'warn'); }
   };
 
   return (
