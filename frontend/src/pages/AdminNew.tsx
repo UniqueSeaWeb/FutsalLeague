@@ -74,7 +74,7 @@ export function AdminNew() {
       <h1>新しい大会を作る</h1>
       <form id="create" className="form-grid card" onSubmit={(e) => { e.preventDefault(); void create(); }}>
         <Field label="大会名">
-          {(p) => <input {...p} type="text" required maxLength={50} autoComplete="off" placeholder="例：第1回 本社部フットサルリーグ" value={name} onChange={(e) => setName(e.target.value)} />}
+          {(p) => <input {...p} type="text" required maxLength={50} autoComplete="off" placeholder="例：20XX年度第N回本社部フットサルリーグ" value={name} onChange={(e) => setName(e.target.value)} />}
         </Field>
         <Field label="開催日（任意）" hint="空欄でも作成できます。あとから「管理」で設定できます。">
           {(p) => <input {...p} type="date" value={heldOn} onChange={(e) => setHeldOn(e.target.value)} />}

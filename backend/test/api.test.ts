@@ -70,6 +70,27 @@ describe('大会の作成', () => {
   });
 });
 
+describe('過去のメンバー', () => {
+  it('同じ名前のチームの過去のメンバーを返し、まとめて登録できる', async () => {
+    const old = (await detail(await setup(['過去A', '過去B']))).entries;
+    for (const [i, name] of ['一郎', '二郎'].entries()) await call('POST', `/entries/${old[0]!.id}/members`, { id: crypto.randomUUID(), name: `${name}${i}` });
+    await call('POST', `/entries/${old[1]!.id}/members`, { id: crypto.randomUUID(), name: '別チーム' });
+    const id = await setup(['過去A', '新規']);
+    const [a, fresh] = (await detail(id)).entries;
+    expect((await call<string[]>('GET', `/entries/${a!.id}/past-members`)).body).toEqual(['一郎0', '二郎1']);
+    expect((await call<string[]>('GET', `/entries/${fresh!.id}/past-members`)).body).toEqual([]);
+
+    await call('POST', `/entries/${a!.id}/members`, { id: crypto.randomUUID(), name: '一郎0' });
+    const batch = (names: string[]) => call('POST', `/entries/${a!.id}/members/batch`, { names });
+    expect((await batch(['一郎0', '二郎1', '二郎1'])).status).toBe(201);
+    expect((await detail(id)).members.map((m) => m.name)).toEqual(['一郎0', '二郎1']);
+    expect((await batch([])).status).toBe(400);
+    expect((await batch(Array.from({ length: 49 }, (_, i) => `人${i}`))).status).toBe(409);
+    await adm('PATCH', `/admin/tournaments/${id}`, { status: 'finished' });
+    expect((await batch(['遅刻'])).status).toBe(403);
+  });
+});
+
 describe('管理者ログイン', () => {
   it('パスワードが違えば拒否し、10回失敗すると制限する', async () => {
     for (let i = 0; i < 10; i++) expect((await call('POST', '/admin/login', { password: 'x' })).status).toBe(401);

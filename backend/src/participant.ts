@@ -78,6 +78,47 @@ participant.post('/entries/:id/members', async (c) => {
   return c.json({ ok: true }, 201);
 });
 
+/** 同じ名前のチームで、ほかの大会に登録されたメンバーの名前（最近の大会から順） */
+participant.get('/entries/:id/past-members', async (c) => {
+  const { results } = await c.env.DB.prepare(
+    `SELECT m.name FROM entries e
+     JOIN entries p ON p.name = e.name AND p.tournament_id <> e.tournament_id
+     JOIN tournaments t ON t.id = p.tournament_id JOIN members m ON m.entry_id = p.id
+     WHERE e.id = ? GROUP BY m.name ORDER BY MAX(t.held_on) DESC, MAX(t.created_at) DESC, MIN(m.created_at), m.name LIMIT 100`,
+  ).bind(c.req.param('id')).all<{ name: string }>();
+  return c.json(results.map((r) => r.name));
+});
+
+/** まとめて登録する。ほかの人が先に登録した名前は飛ばす */
+participant.post('/entries/:id/members/batch', async (c) => {
+  const entryId = c.req.param('id');
+  const { names } = await readBody(c);
+  if (!Array.isArray(names) || !names.length) throw fail(400, 'メンバーを選んでください。');
+  if (names.length > MAX_MEMBERS) throw fail(400, `メンバーは1チーム${MAX_MEMBERS}人までです。`);
+  const wanted = [...new Set(names.map((n) => text(n, '名前', 30)))];
+  const db = c.env.DB;
+  const entry = await db.prepare('SELECT t.id AS tournamentId, t.status FROM entries e JOIN tournaments t ON t.id = e.tournament_id WHERE e.id = ?')
+    .bind(entryId).first<{ tournamentId: string; status: TournamentStatus }>();
+  if (!entry) throw fail(404, 'チームが見つかりません。');
+  const isAdmin = c.get('isAdmin');
+  if (entry.status === 'finished' && !isAdmin) throw membersLocked();
+  const { results } = await db.prepare('SELECT name FROM members WHERE entry_id = ?').bind(entryId).all<{ name: string }>();
+  const registered = new Set(results.map((r) => r.name));
+  const added = wanted.filter((n) => !registered.has(n));
+  if (registered.size + added.length > MAX_MEMBERS) throw fail(409, `メンバーは1チーム${MAX_MEMBERS}人までです。`);
+  if (added.length) {
+    await db.batch([
+      db.prepare(
+        `INSERT OR IGNORE INTO members (id, entry_id, name) SELECT j.value ->> 'id', e.id, j.value ->> 'name'
+         FROM json_each(?1) j JOIN entries e ON e.id = ?2 JOIN tournaments t ON t.id = e.tournament_id
+         WHERE t.status <> 'finished' OR ?3 ORDER BY j.key`,
+      ).bind(JSON.stringify(added.map((name) => ({ id: crypto.randomUUID(), name }))), entryId, isAdmin ? 1 : 0),
+      bump(db, entry.tournamentId),
+    ]);
+  }
+  return c.json({ ok: true }, 201);
+});
+
 participant.patch('/members/:id', async (c) => {
   const mid = c.req.param('id');
   const name = text((await readBody(c)).name, '名前', 30);

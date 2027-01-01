@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import type { Entry, Member } from '../../../shared/types';
 import { api, errorMessage } from '../api';
-import { useTitle } from '../hooks';
+import { useLoad, useTitle } from '../hooks';
 import { Dialog, Field, Icon, Name, Notice, useAction, useFeedback } from '../ui';
 import { AddTeamsDialog } from './AdminOverview';
 import { useTournamentContext } from './context';
@@ -144,6 +144,7 @@ export function TeamPage() {
       >
         {isMine ? 'マイチームの登録を解除する' : 'マイチームに登録する'}
       </button>
+      {canEditMembers && <PastMembers key={`${entry.id}-${entry.name}`} entryId={entry.id} registered={members.map((m) => m.name)} />}
       {canEditMembers
         ? (
           <form className="inline-form card" onSubmit={(e) => { e.preventDefault(); void add(); }}>
@@ -176,6 +177,39 @@ export function TeamPage() {
         />
       )}
     </>
+  );
+}
+
+/** 同じ名前のチームで以前登録されたメンバーから選んで、まとめて登録する */
+function PastMembers({ entryId, registered }: { entryId: string; registered: string[] }) {
+  const { refresh } = useTournamentContext();
+  const { data } = useLoad<string[]>(`/entries/${entryId}/past-members`);
+  const [picked, setPicked] = useState<string[]>([]);
+  const { run, pending } = useAction();
+  const names = (data ?? []).filter((n) => !registered.includes(n));
+  const chosen = names.filter((n) => picked.includes(n));
+  if (names.length === 0) return null;
+
+  const add = () => run(async () => {
+    await api('POST', `/entries/${entryId}/members/batch`, { names: chosen }, { retry: true });
+    setPicked([]);
+    await refresh();
+  }, `${chosen.length}人を登録しました`);
+  return (
+    <form className="stack-tight card" onSubmit={(e) => { e.preventDefault(); void add(); }}>
+      <fieldset className="chips">
+        <legend>過去に参加したメンバーから選ぶ</legend>
+        {names.map((n) => (
+          <label key={n} className="chip">
+            <input type="checkbox" checked={chosen.includes(n)} onChange={() => setPicked(chosen.includes(n) ? chosen.filter((v) => v !== n) : [...chosen, n])} />
+            <span><Icon name={chosen.includes(n) ? 'check' : 'plus'} /><Name text={n} /></span>
+          </label>
+        ))}
+      </fieldset>
+      <button type="submit" className="btn btn-primary btn-wide" disabled={pending || chosen.length === 0}>
+        {chosen.length ? `選んだ${chosen.length}人を登録する` : '選んで登録する'}
+      </button>
+    </form>
   );
 }
 
