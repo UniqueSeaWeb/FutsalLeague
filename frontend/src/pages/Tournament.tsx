@@ -1,11 +1,12 @@
-import { useState } from 'react';
-import { Link, NavLink, Outlet, useLocation, useParams } from 'react-router';
+import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { Link, NavLink, Outlet, useLocation, useOutletContext, useParams } from 'react-router';
 import { formatTime, isPast } from '../../../shared/date';
 import { scoreOf } from '../../../shared/standings';
 import type { Match } from '../../../shared/types';
 import { useIsAdmin } from '../api';
 import { useMyTeam, useNow, useTitle, useTournament } from '../hooks';
-import { formatDate, Icon, LoadError, Loading, Notice, Phrased, StatusTag, TeamName } from '../ui';
+import { formatDate, Icon, LoadError, Loading, Notice, Phrased, StatusTag, TeamName, useFeedback } from '../ui';
 import { AdminSchedule } from './AdminSchedule';
 import { CourtName } from './CourtName';
 import { useTournamentContext, type TournamentContext } from './context';
@@ -18,9 +19,37 @@ export function TournamentLayout() {
   return <TournamentView key={id} id={id} />;
 }
 
+/** 最新の情報を読み込むボタン。自動の更新を待たずに確かめたいときに使う */
+function ReloadButton({ refresh }: { refresh: () => Promise<boolean> }) {
+  const [state, setState] = useState<'idle' | 'loading' | 'done'>('idle');
+  const { toast } = useFeedback();
+  useEffect(() => {
+    if (state !== 'done') return;
+    const timer = setTimeout(() => setState('idle'), 2000);
+    return () => clearTimeout(timer);
+  }, [state]);
+  const reload = async () => {
+    if (state === 'loading') return;
+    setState('loading');
+    // すぐに終わっても、更新したことが見て分かるように少し待つ
+    const [ok] = await Promise.all([refresh(), new Promise((resolve) => setTimeout(resolve, 600))]);
+    setState(ok ? 'done' : 'idle');
+    if (!ok) toast('最新の情報を取得できませんでした。通信状況を確かめて、もう一度押してください。', 'error');
+  };
+  return (
+    <>
+      <button type="button" className={`account reload is-${state}`} aria-label="最新の情報に更新" onClick={reload}>
+        <Icon name={state === 'done' ? 'check' : 'reload'} /><span>更新</span>
+      </button>
+      <span className="sr-only" role="status">{state === 'done' ? '最新の情報に更新しました' : ''}</span>
+    </>
+  );
+}
+
 function TournamentView({ id }: { id: string }) {
   const { detail, error, refresh } = useTournament(id);
   const { pathname } = useLocation();
+  const slot = useOutletContext<HTMLElement | null>();
   const isAdmin = useIsAdmin();
   const { mine, setMine, later, askLater } = useMyTeam(id, detail?.entries ?? []);
   const [onlyMine, setOnlyMine] = useState(false);
@@ -48,6 +77,7 @@ function TournamentView({ id }: { id: string }) {
   const inMatch = pathname.startsWith(`/t/${id}/matches/`);
   return (
     <>
+      {slot && createPortal(<ReloadButton refresh={refresh} />, slot)}
       <div className="title-bar">
         <div className="title-inner">
           <p className="title-meta">

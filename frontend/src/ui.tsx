@@ -33,6 +33,7 @@ const ICONS = {
   exclaim: 'M12 5v8M12 18v.01',
   link: 'M10 14a4 4 0 0 0 5.7 0l3.5-3.5a4 4 0 0 0-5.7-5.7L12 6.3M14 10a4 4 0 0 0-5.7 0l-3.5 3.5a4 4 0 0 0 5.7 5.7L12 17.7',
   settings: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4',
+  reload: 'M20 4v6h-6M19.4 10A8 8 0 1 0 20 13.5',
   logout: 'M10 4H5v16h5M14 8l4 4-4 4M18 12H9',
 } as const;
 export type IconName = keyof typeof ICONS;

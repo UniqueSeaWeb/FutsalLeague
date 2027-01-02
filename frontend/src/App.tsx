@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { HashRouter, Link, Navigate, Outlet, Route, Routes, useLocation, useParams } from 'react-router';
 import { useTitle } from './hooks';
 import { AdminNew } from './pages/AdminNew';
@@ -16,6 +16,7 @@ function Shell() {
   const main = useRef<HTMLElement>(null);
   const first = useRef(true);
   const path = useRef(pathname);
+  const [slot, setSlot] = useState<HTMLElement | null>(null); // 大会の画面が、更新ボタンを置く場所
   const positions = useRef(new Map<string, number>());
 
   useEffect(() => {
@@ -46,10 +47,10 @@ function Shell() {
           <Link to="/" className="brand">
             {pathname === '/' ? <><Logo />本社部フットサルリーグ</> : <><Icon name="back" /><Logo />トップへ戻る</>}
           </Link>
-          <AccountButton />
+          <div className="header-actions"><div ref={setSlot} /><AccountButton /></div>
         </div>
       </header>
-      <main id="main" ref={main} tabIndex={-1}><Outlet /></main>
+      <main id="main" ref={main} tabIndex={-1}><Outlet context={slot} /></main>
     </>
   );
 }

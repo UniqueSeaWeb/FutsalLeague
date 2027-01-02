@@ -39,6 +39,7 @@ export function useTournament(id: string) {
   const [error, setError] = useState<{ message: string; notFound: boolean } | null>(null);
   const revision = useRef(0);
 
+  /** 取得できたかどうかを返す */
   const refresh = useCallback(async () => {
     try {
       const next = await api<TournamentDetail | null>('GET', `/tournaments/${id}?since=${revision.current}`);
@@ -48,8 +49,10 @@ export function useTournament(id: string) {
         revision.current = next.tournament.revision;
         setDetail(next);
       }
+      return true;
     } catch (e) {
       setError({ message: errorMessage(e), notFound: e instanceof ApiError && e.status === 404 });
+      return false;
     }
   }, [id]);
 

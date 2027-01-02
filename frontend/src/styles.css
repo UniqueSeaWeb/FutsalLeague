@@ -99,6 +99,12 @@ h1, h2, h3, h4, .score, .confirm-score { color: var(--ink); }
 .logo path { fill: none; stroke: #fff; stroke-width: 2.5; }
 .account { display: flex; align-items: center; gap: 8px; flex: none; min-height: 48px; margin-right: -16px; padding: 0 16px 0 8px; border: 0; border-radius: 24px; background: none; color: var(--teal-dark); font-size: 14px; font-weight: 700; cursor: pointer; }
 @media (hover: hover) { .account:hover { background: var(--floor-pale); } }
+.header-actions, .header-actions > div { display: flex; align-items: center; }
+.reload { justify-content: center; min-width: 48px; margin-right: 0; padding-inline: 8px; }
+.reload.is-loading .icon { opacity: .6; }
+@media (prefers-reduced-motion: no-preference) { .reload.is-loading .icon { opacity: 1; animation: roll .6s linear infinite; } }
+@media (max-width: 479px) { .reload span { display: none; } }
+@media (max-width: 359px) { .site-header-inner { gap: 0; } .brand { font-size: 14px; } .account:not(.reload) .icon { display: none; } }
 .page { max-width: var(--width); margin-inline: auto; padding: 24px var(--right) 64px var(--left); }
 .page-narrow { max-width: 480px; }
 .page-tabs { padding-bottom: calc(var(--tab-height) + 48px + var(--safe-bottom)); }
@@ -392,6 +398,19 @@ body:has(dialog:modal) .toast button { display: none; }
 .segment input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .segment span { display: grid; place-items: center; min-height: 48px; border-radius: 24px; color: var(--ink-soft); font-weight: 700; }
 .segment :checked + span { background: var(--teal); color: #fff; }
+/* 選んだ印（緑）を、前の位置からなめらかに動かす。対応していない環境では、そのまま切り替わる */
+@supports (position-anchor: --tab) {
+  .tabs ul, .segment { position: relative; isolation: isolate; }
+  .tabs a.active { anchor-name: --tab; background: none; }
+  .segment :checked + span { anchor-name: --scope; background: none; }
+  .tabs ul::before, .segment::before { content: ''; position: absolute; z-index: -1; inset: anchor(top) anchor(right) anchor(bottom) anchor(left); border-radius: 32px; background: var(--teal); }
+  .tabs ul::before { position-anchor: --tab; }
+  .segment::before { position-anchor: --scope; }
+  @media (prefers-reduced-motion: no-preference) {
+    .tabs ul::before, .segment::before { transition: inset .4s cubic-bezier(.4, 0, .2, 1); }
+    .tabs a, .segment span { transition: color .4s; }
+  }
+}
 @media (min-width: 640px) { .confirm-prompt .btn { max-width: 400px; } .my-team { padding: 24px; } .my-team-empty { grid-template-columns: minmax(0, 1fr) auto; align-items: center; } .segment { max-width: 400px; } }
 
 /* ---- 対戦表 ---- */

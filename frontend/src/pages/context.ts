@@ -3,7 +3,7 @@ import type { TournamentDetail } from '../../../shared/types';
 
 export interface TournamentContext {
   detail: TournamentDetail;
-  refresh: () => Promise<void>;
+  refresh: () => Promise<boolean>;
   isAdmin: boolean;
   canEditMembers: boolean;
   canEditScores: boolean;
