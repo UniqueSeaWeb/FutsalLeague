@@ -10,6 +10,21 @@ const plan = (o: PlanOptions): Plan => {
 const countGames = (p: Plan, ids: string[]) =>
   ids.map((id) => p.matches.filter((m) => m.homeEntryId === id || m.awayEntryId === id).length);
 
+/** 対戦表から数え直した、連戦の回数と、続けて出る試合の最大 */
+function countRuns(p: Plan, ids: string[]) {
+  const starts = [...new Set(p.matches.map((m) => m.startMin))].sort((a, b) => a - b);
+  let [backToBack, longest] = [0, 0];
+  for (const id of ids) {
+    let run = 0;
+    for (const s of starts) {
+      run = p.matches.some((m) => m.startMin === s && (m.homeEntryId === id || m.awayEntryId === id)) ? run + 1 : 0;
+      if (run > 1) backToBack++;
+      longest = Math.max(longest, run);
+    }
+  }
+  return { backToBack, longest };
+}
+
 function assertValid(p: Plan, o: PlanOptions) {
   expect(findConflicts(p.matches.map((m, i) => ({ ...m, id: String(i) }))).size).toBe(0);
   for (const m of p.matches) {
@@ -42,10 +57,41 @@ describe('createPlan', () => {
     expect(p.matches).toHaveLength(15);
   });
 
-  it('全チームが同時に試合できるときは最短の枠数で総当たりを組む', () => {
+  it('時間に余裕がなければ、全チームが同時に試合して最短の枠数で総当たりを組む', () => {
     for (const n of [4, 6, 8, 10]) {
-      const p = plan({ entryIds: teams(n), startMin: 540, endMin: 900, courts: n / 2, gamesPerTeam: n - 1 });
+      const p = plan({ entryIds: teams(n), startMin: 540, endMin: 540 + (n - 1) * 10, courts: n / 2, matchMinutes: 8, intervalMinutes: 2, gamesPerTeam: n - 1 });
       expect(new Set(p.matches.map((m) => m.startMin)).size).toBe(n - 1);
+    }
+  });
+
+  it('休みを取れる条件では連戦を作らず、backToBack は実際の連戦の数と一致する', () => {
+    for (const [n, courts, endMin] of [[8, 2, 660], [10, 2, 720], [12, 2, 720], [14, 3, 660], [6, 3, 720]] as const) {
+      const p = plan({ entryIds: teams(n), startMin: 540, endMin, courts });
+      expect(p.backToBack).toBe(0);
+      expect(countRuns(p, teams(n))).toEqual({ backToBack: 0, longest: 1 });
+    }
+    const busy = plan({ entryIds: teams(11), startMin: 540, endMin: 660, courts: 3, gamesPerTeam: 4 });
+    expect(countRuns(busy, teams(11)).backToBack).toBe(busy.backToBack);
+    expect(busy.backToBack).toBeLessThanOrEqual(3);
+  });
+
+  it('コートが余るほどあっても、自動では3連戦になるほど試合を詰めない', () => {
+    for (const [n, courts] of [[8, 4], [9, 4], [10, 4], [12, 4], [9, 3]] as const) {
+      const p = plan({ entryIds: teams(n), startMin: 540, endMin: 660, courts });
+      expect(countRuns(p, teams(n)).longest).toBeLessThanOrEqual(2);
+      expect(p.minGames).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it('組み直しでは、直前まで試合をしていたチームを最初の枠に入れない', () => {
+    const history = [
+      { homeEntryId: 't0', awayEntryId: 't1', startMin: 588, durationMin: 10 },
+      { homeEntryId: 't2', awayEntryId: 't3', startMin: 588, durationMin: 10 },
+    ];
+    for (let seed = 1; seed <= 5; seed++) {
+      const p = plan({ entryIds: teams(10), history, startMin: 600, endMin: 720, courts: 2, gamesPerTeam: 3, seed });
+      const first = p.matches.filter((m) => m.startMin === 600).flatMap((m) => [m.homeEntryId, m.awayEntryId]);
+      expect(first.filter((id) => ['t0', 't1', 't2', 't3'].includes(id))).toEqual([]);
     }
   });
 

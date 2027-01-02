@@ -2,8 +2,9 @@
  * 対戦表の自動作成。
  *
  * 1. 1チームあたりの試合数を決め、対戦の組み合わせを作る
- * 2. 同じチームが同時刻に重ならず、できるだけ連戦にならないよう枠に割り当てる
- * 3. 開始〜終了時間に収まる試合時間とインターバルを1分単位で決める
+ * 2. 同じチームが同時刻に重ならないよう枠に割り当てる
+ * 3. 時間に余裕があれば枠を増やし、試合を入れ替えて連戦を減らす
+ * 4. 開始〜終了時間に収まる試合時間とインターバルを1分単位で決める
  */
 import type { MatchInput } from './types';
 
@@ -15,11 +16,14 @@ const AUTO_INTERVAL_MAX = 5;
 /** 試合数を増やすか試合時間を延ばすかの判断基準。長い方から順に満たせるか試す */
 const PREFERRED_MATCH = [10, 8, 6, AUTO_MATCH_MIN];
 const ATTEMPTS = 40;
+/** 連戦を減らすとき、試す組み合わせの数と、1回に試す入れ替えの数 */
+const RELAX_DRAWS = 4;
+const RELAX_STEPS = 6000;
 
 export interface PlanOptions {
   entryIds: string[];
   /** すでに実施した（残す）試合の対戦相手 */
-  history?: { homeEntryId: string; awayEntryId: string }[];
+  history?: { homeEntryId: string; awayEntryId: string; startMin?: number; durationMin?: number }[];
   startMin: number;
   endMin: number;
   courts: number;
@@ -159,30 +163,39 @@ function circleRounds(n: number, games: number): Pair[][] {
   return rounds;
 }
 
-function countBackToBack(slots: Pair[][]): number {
+/** 連戦の回数。resting は、最初の枠の直前まで試合をしているチーム */
+function countBackToBack(slots: Pair[][], resting: Set<number>): number {
   let count = 0;
-  for (let t = 1; t < slots.length; t++) {
-    const prev = new Set(slots[t - 1]!.flat());
-    count += slots[t]!.flat().filter((team) => prev.has(team)).length;
+  let prev = resting;
+  for (const slot of slots) {
+    const teams = slot.flat();
+    count += teams.filter((team) => prev.has(team)).length;
+    prev = new Set(teams);
   }
   return count;
 }
 
+/** 3試合続けて出るチームがあるか */
+function hasLongRun(slots: Pair[][], resting: Set<number>): boolean {
+  const teams = [resting, ...slots.map((slot) => new Set(slot.flat()))];
+  return teams.some((now, t) => t > 1 && [...now].some((team) => teams[t - 1]!.has(team) && teams[t - 2]!.has(team)));
+}
+
 interface Draw { slots: Pair[][]; backToBack: number; deficit: number }
 
-/** 何通りか試して最もよい割り当てを選ぶ */
-function draw(played: number[], met: number[][], games: number, courts: number, seed: number): Draw | null {
+/** 小さいほどよい値を、前から順に比べる */
+const compare = (a: number[], b: number[]) => {
+  const at = a.findIndex((v, i) => v !== b[i]);
+  return at < 0 ? 0 : a[at]! - b[at]!;
+};
+
+/** 何通りか試して、よい割り当てから順に返す。どれも試合数の過不足と再戦の数は同じ */
+function draw(played: number[], met: number[][], resting: Set<number>, games: number, courts: number, seed: number): Draw[] {
   const n = played.length;
-  let best: Draw | null = null;
-  let bestKey: number[] = [];
+  const found: { draw: Draw; key: number[] }[] = [];
   const consider = (slots: Pair[][], deficit: number, repeats: number, isolated: number) => {
-    const backToBack = countBackToBack(slots);
-    const key = [deficit, repeats, isolated, slots.length, backToBack];
-    const diff = key.findIndex((v, i) => v !== bestKey[i]);
-    if (!best || (diff >= 0 && key[diff]! < bestKey[diff]!)) {
-      best = { slots, backToBack, deficit };
-      bestKey = key;
-    }
+    const backToBack = countBackToBack(slots, resting);
+    found.push({ draw: { slots, backToBack, deficit }, key: [deficit, repeats, isolated, slots.length, backToBack] });
   };
 
   const fresh = played.every((p) => p === 0);
@@ -196,8 +209,92 @@ function draw(played: number[], met: number[][], games: number, courts: number, 
   for (let i = 0; i < ATTEMPTS; i++) {
     const rng = createRng(seed * 1000 + games * 100 + i + 1);
     const { pairs, deficit, repeats, isolated } = buildPairs(played, met, games, rng);
-    if (pairs.length === 0) return null;
+    if (pairs.length === 0) return [];
     consider(assignSlots(pairs, n, courts, rng), deficit, repeats, isolated);
+  }
+  found.sort((a, b) => compare(a.key, b.key));
+  const [best] = found;
+  return found.filter(({ key }) => compare(key.slice(0, 3), best!.key.slice(0, 3)) === 0).map((f) => f.draw);
+}
+
+/** 枠の数を size にして、試合の移動と入れ替えをくり返し、連戦を減らす（焼きなまし法） */
+function rearrange(from: Pair[][], n: number, courts: number, size: number, resting: Set<number>, rng: Rng): Pair[][] {
+  const slots = Array.from({ length: size }, (_, t) => [...(from[t] ?? [])]);
+  const plays = Array.from({ length: n }, () => new Uint8Array(size));
+  slots.forEach((slot, t) => slot.flat().forEach((team) => { plays[team]![t] = 1; }));
+  /** 1チームの連戦の多さ。3試合続くことと、同じチームに偏ることは、より重く見る */
+  const strain = (team: number) => {
+    const row = plays[team]!;
+    let count = 0;
+    let long = 0;
+    let run = resting.has(team) ? 1 : 0;
+    for (let t = 0; t < size; t++) {
+      if (!row[t]) { run = 0; continue; }
+      if (run > 0) count++;
+      if (run > 1) long++;
+      run++;
+    }
+    return count * 10 + long * 6 + count * count * 0.5;
+  };
+  // 誰も試合をしない枠は作らない
+  const empty = (t: number) => (slots[t]!.length === 0 ? 24 : 0);
+  const pick = (max: number) => Math.floor(rng() * max);
+  const put = ([a, b]: Pair, t: number, on: 0 | 1) => { plays[a]![t] = on; plays[b]![t] = on; };
+  const copy = () => slots.map((slot) => [...slot]);
+
+  let cost = slots.reduce((sum, _, t) => sum + empty(t), 0);
+  for (let team = 0; team < n; team++) cost += strain(team);
+  let best = copy();
+  let bestCost = cost;
+  for (let i = 0; i < RELAX_STEPS && bestCost > 0; i++) {
+    const [s, t] = [pick(size), pick(size)];
+    if (s === t || slots[s]!.length === 0) continue;
+    const x = pick(slots[s]!.length);
+    const y = pick(courts); // 空いているコートなら移動、試合があれば入れ替え
+    const moved = slots[s]![x]!;
+    const other = slots[t]![y];
+    const teams = [...new Set(other ? [...moved, ...other] : moved)];
+    const before = teams.reduce((sum, team) => sum + strain(team), empty(s) + empty(t));
+    put(moved, s, 0);
+    if (other) put(other, t, 0);
+    const clash = moved.some((team) => plays[team]![t]) || other?.some((team) => plays[team]![s]);
+    if (!clash) {
+      if (other) { slots[s]![x] = other; slots[t]![y] = moved; put(other, s, 1); } else { slots[s]!.splice(x, 1); slots[t]!.push(moved); }
+      put(moved, t, 1);
+      const change = teams.reduce((sum, team) => sum + strain(team), empty(s) + empty(t)) - before;
+      const heat = 8 * (1 - i / RELAX_STEPS) + 0.1;
+      if (change <= 0 || rng() < Math.exp(-change / heat)) {
+        cost += change;
+        if (cost < bestCost - 1e-6) { bestCost = cost; best = copy(); }
+        continue;
+      }
+      put(moved, t, 0);
+      if (other) { put(other, s, 0); slots[s]![x] = moved; slots[t]![y] = other; } else { slots[t]!.pop(); slots[s]!.splice(x, 0, moved); }
+    }
+    put(moved, s, 1);
+    if (other) put(other, t, 1);
+  }
+  return best.filter((slot) => slot.length > 0);
+}
+
+/** limit 枠までの範囲で、連戦が最も少なく、その中で枠が最も少ない割り当てを探す */
+function relax(draws: Draw[], n: number, courts: number, limit: number, resting: Set<number>, seed: number): Draw {
+  const first = draws[0]!;
+  const total = first.slots.flat().length;
+  const most = Math.max(first.slots.length, Math.min(limit, total));
+  let best = first;
+  const attempt = (size: number) => {
+    draws.filter((d) => d.slots.length <= size).slice(0, RELAX_DRAWS).forEach((d, i) => {
+      const slots = rearrange(d.slots, n, courts, size, resting, createRng(seed * 1000 + size * 10 + i));
+      const backToBack = countBackToBack(slots, resting);
+      if (compare([backToBack, slots.length], [best.backToBack, best.slots.length]) < 0) best = { ...d, slots, backToBack };
+    });
+  };
+  attempt(most);
+  for (let size = first.slots.length; size < best.slots.length; size++) {
+    // 隣り合う枠に入りきらないチームの数だけ、連戦は必ず起きる
+    if (4 * total - 4 * courts - n * (size - 1) > best.backToBack) continue;
+    attempt(size);
   }
   return best;
 }
@@ -237,22 +334,37 @@ export function createPlan(options: PlanOptions): PlanResult {
   const index = new Map(entryIds.map((id, i) => [id, i]));
   const played = new Array<number>(n).fill(0);
   const met = entryIds.map(() => new Array<number>(n).fill(0));
+  const resting = new Set<number>(); // 残す試合が終わってから、1試合分も休めないチーム
   for (const h of history) {
     const a = index.get(h.homeEntryId);
     const b = index.get(h.awayEntryId);
+    if (h.startMin !== undefined && h.durationMin !== undefined && startMin - (h.startMin + h.durationMin) < h.durationMin) {
+      for (const team of [a, b]) if (team !== undefined) resting.add(team);
+    }
     if (a !== undefined) played[a]!++;
     if (b !== undefined) played[b]!++;
     if (a !== undefined && b !== undefined) { met[a]![b]!++; met[b]![a]!++; }
   }
 
-  const build = (games: number, minMatch: number): Plan | null => {
-    const result = draw(played, met, games, courts, seed);
-    if (!result) return null;
-    const timing = fitTiming(result.slots.length, totalMin, matchMinutes, intervalMinutes);
-    if (!timing || timing.match < minMatch) return null;
+  /** 試合数が games のときの候補。時間に収まらなければ null */
+  const sketch = (games: number, minMatch: number) => {
+    const draws = draw(played, met, resting, games, courts, seed);
+    if (draws.length === 0) return null;
+    const timing = fitTiming(draws[0]!.slots.length, totalMin, matchMinutes, intervalMinutes);
+    return timing && timing.match >= minMatch ? { games, draws, match: timing.match } : null;
+  };
+  type Sketch = NonNullable<ReturnType<typeof sketch>>;
+
+  const finish = ({ games, draws, match }: Sketch): { plan: Plan; tiring: boolean } => {
+    // 試合時間の目安を下回らない範囲で、枠を増やして休みを作る
+    const shortest = matchMinutes ?? PREFERRED_MATCH.find((m) => m <= match) ?? match;
+    const gap = intervalMinutes ?? (shortest >= 10 ? 3 : 2);
+    const limit = Math.floor((totalMin + gap) / (shortest + gap));
+    const { slots, backToBack } = relax(draws, n, courts, limit, resting, seed);
+    const timing = fitTiming(slots.length, totalMin, matchMinutes, intervalMinutes)!;
     const step = timing.match + timing.interval;
     const totals = [...played];
-    const matches = result.slots.flatMap((slot, t) =>
+    const matches = slots.flatMap((slot, t) =>
       slot.map(([a, b], court) => {
         totals[a]!++;
         totals[b]!++;
@@ -265,16 +377,17 @@ export function createPlan(options: PlanOptions): PlanResult {
         };
       }),
     );
-    return {
+    const plan = {
       matchMinutes: timing.match,
       intervalMinutes: timing.interval,
       gamesPerTeam: games,
       matches,
-      endMin: startMin + (result.slots.length - 1) * step + timing.match,
-      backToBack: result.backToBack,
+      endMin: startMin + (slots.length - 1) * step + timing.match,
+      backToBack,
       minGames: Math.min(...totals),
       maxGames: Math.max(...totals),
     };
+    return { plan, tiring: backToBack > n / 2 || hasLongRun(slots, resting) };
   };
 
   const tooShort = {
@@ -286,26 +399,32 @@ export function createPlan(options: PlanOptions): PlanResult {
     if (played.every((p) => p >= options.gamesPerTeam!)) {
       return { ok: false, reason: '全チームがすでに指定の試合数を終えています。試合数を増やしてください。' };
     }
-    const plan = build(options.gamesPerTeam, matchMinutes ?? MIN_MATCH);
-    return plan ? { ok: true, plan } : tooShort;
+    const found = sketch(options.gamesPerTeam, matchMinutes ?? MIN_MATCH);
+    return found ? { ok: true, plan: finish(found).plan } : tooShort;
   }
 
-  // 自動: 総当たりから減らしていき、十分な試合時間を取れる最大の試合数を選ぶ
+  // 自動: 総当たりから減らしていき、十分な試合時間を取れて、連戦も少ない最大の試合数を選ぶ
   const maxGames = Math.max(n - 1, Math.min(...played) + 1);
   const thresholds = matchMinutes === undefined ? PREFERRED_MATCH : [matchMinutes];
+  const enough = Math.min(3, n - 1); // 連戦を減らすためでも、1チーム3試合は確保する
   for (const even of [true, false]) {
-    const plans = new Map<number, Plan | null>();
+    let chosen: Plan | null = null;
+    const sketches = new Map<number, Sketch | null>();
     for (const threshold of thresholds) {
       for (let games = maxGames; games >= 1; games--) {
         const totalNeed = played.reduce((sum, p) => sum + Math.max(0, games - p), 0);
         // 合計が奇数だと1チームだけ試合数が少なくなるので、なるべく避ける
         if (totalNeed === 0 || (totalNeed % 2 === 0) !== even) continue;
         // 短い試合で本数を増やすのは、1チーム3試合を確保するため
-        if (threshold !== thresholds.at(-1) && games < Math.min(3, n - 1)) break;
-        if (!plans.has(games)) plans.set(games, build(games, matchMinutes ?? MIN_MATCH));
-        const plan = plans.get(games);
-        if (plan && plan.matchMinutes >= threshold) return { ok: true, plan };
+        if (threshold !== thresholds.at(-1) && games < enough) break;
+        if (!sketches.has(games)) sketches.set(games, sketch(games, matchMinutes ?? MIN_MATCH));
+        const found = sketches.get(games);
+        if (!found || found.match < threshold) continue;
+        const { plan, tiring } = finish(found);
+        if (!chosen || plan.backToBack < chosen.backToBack) chosen = plan;
+        if (!tiring || games <= enough) break;
       }
+      if (chosen) return { ok: true, plan: chosen };
     }
   }
   return tooShort;
