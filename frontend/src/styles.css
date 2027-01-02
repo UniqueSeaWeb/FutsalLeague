@@ -129,7 +129,7 @@ h1, h2, h3, h4, .score, .confirm-score { color: var(--ink); }
 .hero h2 { font-size: clamp(32px, 9vw, 56px); line-height: 1.25; font-weight: 900; }
 .hero p { font-weight: 600; }
 .hero-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
-.hero-links { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 8px; }
+.hero-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .floor { height: 176px; margin-top: 16px; perspective: 320px; perspective-origin: 50% 0; z-index: -1; position: relative; }
 .floor .court-lines { position: absolute; left: 50%; bottom: 0; width: 640px; height: 320px; margin-left: -320px; transform: rotateX(58deg); transform-origin: 50% 100%; border: 4px solid #fff; stroke-width: 4; }
 .court-lines { fill: none; stroke: #fff; stroke-width: 2; }
@@ -187,20 +187,20 @@ progress::-moz-progress-bar { border-radius: 4px; background: var(--teal); }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 8px 24px; border: 0; border-radius: 24px; background: #fff; box-shadow: inset 0 0 0 3px currentColor; color: var(--teal); font-weight: 700; line-height: 24px; text-decoration: none; cursor: pointer; }
 .btn:has(> .icon:first-child) { padding-left: 16px; }
 .btn-primary { background: var(--teal); box-shadow: none; color: #fff; }
-.btn-next:has(> .icon:first-child) { padding: 8px 16px 8px 24px; } /* アイコンが後ろに付くボタン */
 .btn-text, .btn-danger { justify-self: start; padding: 8px 0; border-radius: 8px; background: none; box-shadow: none; color: var(--link); }
 .btn:is(.btn-text, .btn-danger):has(> .icon) { padding-left: 0; }
 .button-row .btn-text + .btn { margin-left: 16px; }
 .btn-danger { color: var(--danger); }
 .btn-delete { background: var(--danger); box-shadow: none; color: #fff; }
-:is(.hero, .my-team:not(.my-team-empty)) .btn-text { color: #fff; }
+.my-team:not(.my-team-empty) .btn-text { color: #fff; }
+.hero .btn { background: none; color: #fff; }
 .hero .btn-primary { background: #fff; color: var(--ink); }
 .winner .btn { background: rgb(0 61 52 / .8); color: #fff; }
 @media (hover: hover) {
   .btn:hover { background: var(--floor-pale); color: var(--ink); }
   .btn:is(.btn-text, .btn-danger):hover { background: none; text-decoration: underline; text-underline-offset: 4px; }
   .btn-danger:hover { color: var(--danger); }
-  :is(.hero, .my-team:not(.my-team-empty)) .btn-text:hover { color: #fff; }
+  .my-team:not(.my-team-empty) .btn-text:hover { color: #fff; }
   .btn-delete:hover { background: var(--danger-pale); color: var(--danger); }
 }
 .btn-wide { width: 100%; min-height: 56px; border-radius: 32px; }

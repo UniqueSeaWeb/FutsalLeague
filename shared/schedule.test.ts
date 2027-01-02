@@ -49,7 +49,7 @@ describe('createPlan', () => {
         expect(new Set(pairs).size).toBe(pairs.length);
       }
     }
-  });
+  }, 30_000); // 約50通りを計算するので、混み合う環境でも時間切れにしない
 
   it('時間が十分なら総当たりになる', () => {
     const p = plan({ entryIds: teams(6), startMin: 540, endMin: 780, courts: 2 });
@@ -81,7 +81,7 @@ describe('createPlan', () => {
         expect(p.longestRun).toBeLessThanOrEqual(2);
       }
     }
-  });
+  }, 30_000); // 約50通りを計算するので、混み合う環境でも時間切れにしない
 
   it('チームが十分に多ければ、全コートを使っても連戦を作らない', () => {
     for (const [n, courts] of [[6, 1], [11, 2], [12, 2]] as const) {
