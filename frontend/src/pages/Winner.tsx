@@ -22,7 +22,7 @@ export function Winner({ name }: { name: string }) {
       </p>
       <div ref={area} className="winner-goal"><GoalLines /></div>
       <div className="winner-again">
-        {ready && moves && <button type="button" className="btn btn-text" onClick={() => stage.current?.replay()}>もう一度見る</button>}
+        {ready && moves && <button type="button" className="btn" onClick={() => stage.current?.replay()}>もう一度見る</button>}
       </div>
     </div>
   );
