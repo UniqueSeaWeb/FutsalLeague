@@ -53,7 +53,7 @@ describe('createPlan', () => {
 
   it('時間が十分なら総当たりになる', () => {
     const p = plan({ entryIds: teams(6), startMin: 540, endMin: 780, courts: 2 });
-    expect(p.gamesPerTeam).toBe(5);
+    expect([p.minGames, p.maxGames]).toEqual([5, 5]);
     expect(p.matches).toHaveLength(15);
   });
 
@@ -64,22 +64,28 @@ describe('createPlan', () => {
     }
   });
 
-  it('休みを取れる条件では連戦を作らず、連戦の回数と最大は実際の対戦表と一致する', () => {
-    for (const [n, courts, endMin] of [[8, 2, 660], [10, 2, 720], [12, 2, 720], [14, 3, 660], [6, 3, 720]] as const) {
+  const perSlot = (p: Plan) => [...Map.groupBy(p.matches, (m) => m.startMin).values()].map((slot) => slot.length);
+
+  it('自動では、試合数に1の差が出ても全コートを使い切る', () => {
+    for (const [n, courts, endMin] of [[10, 3, 690], [11, 3, 690], [12, 3, 690], [14, 3, 660], [10, 2, 720], [14, 4, 720]] as const) {
       const p = plan({ entryIds: teams(n), startMin: 540, endMin, courts });
-      expect(p.backToBack).toBe(0);
-      expect(countRuns(p, teams(n))).toEqual({ backToBack: 0, longest: 1 });
+      expect(perSlot(p).every((count) => count === courts)).toBe(true);
     }
-    const busy = plan({ entryIds: teams(11), startMin: 540, endMin: 660, courts: 3, gamesPerTeam: 4 });
-    expect(countRuns(busy, teams(11))).toEqual({ backToBack: busy.backToBack, longest: busy.longestRun });
-    expect(busy.backToBack).toBeLessThanOrEqual(3);
   });
 
-  it('コートが余るほどあっても、自動では3連戦になるほど試合を詰めない', () => {
-    for (const [n, courts] of [[8, 4], [9, 4], [10, 4], [12, 4], [9, 3]] as const) {
-      const p = plan({ entryIds: teams(n), startMin: 540, endMin: 660, courts });
-      expect(countRuns(p, teams(n)).longest).toBeLessThanOrEqual(2);
-      expect(p.minGames).toBeGreaterThanOrEqual(3);
+  it('自動では、どのチームも3試合続けて出ない', () => {
+    for (let n = 3; n <= 14; n++) {
+      for (let courts = 1; courts <= 4; courts++) {
+        const p = plan({ entryIds: teams(n), startMin: 540, endMin: 690, courts });
+        expect(countRuns(p, teams(n))).toEqual({ backToBack: p.backToBack, longest: p.longestRun });
+        expect(p.longestRun).toBeLessThanOrEqual(2);
+      }
+    }
+  });
+
+  it('チームが十分に多ければ、全コートを使っても連戦を作らない', () => {
+    for (const [n, courts] of [[6, 1], [11, 2], [12, 2]] as const) {
+      expect(plan({ entryIds: teams(n), startMin: 540, endMin: 720, courts }).backToBack).toBe(0);
     }
   });
 
@@ -99,7 +105,7 @@ describe('createPlan', () => {
     const p = plan({
       entryIds: teams(10), startMin: 540, endMin: 720, courts: 2, matchMinutes: 7, intervalMinutes: 3, gamesPerTeam: 3,
     });
-    expect([p.matchMinutes, p.intervalMinutes, p.gamesPerTeam]).toEqual([7, 3, 3]);
+    expect([p.matchMinutes, p.intervalMinutes]).toEqual([7, 3]);
     expect(countGames(p, teams(10)).every((g) => g === 3)).toBe(true);
   });
 

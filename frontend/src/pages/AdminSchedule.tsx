@@ -171,7 +171,7 @@ export function AdminSchedule({ onEdit, onClose }: { onEdit: () => void; onClose
               <Field label="インターバル（分）">{(p) => <input {...p} type="number" inputMode="numeric" min={0} max={120} placeholder="自動" value={interval} onChange={(e) => setInterval(e.target.value)} />}</Field>
               <Field label="1チームの試合数">{(p) => <input {...p} type="number" inputMode="numeric" min={1} max={30} placeholder="自動" value={games} onChange={(e) => setGames(e.target.value)} />}</Field>
             </div>
-            <p className="muted small">空欄の項目は、時間内に収まり、連戦がなるべくないように自動で決めます。</p>
+            <p className="muted small">空欄の項目は、全コートをなるべく使い、3試合続けて出るチームがないように自動で決めます。1チームの試合数には1試合の差が出ることがあります。</p>
             {error && <Notice kind={draft ? 'warn' : 'error'}><p>{error}</p></Notice>}
             <div className="button-row">
               <button type="submit" className={draft ? 'btn' : 'btn btn-primary'}><Icon name="shuffle" />対戦表を組む</button>
@@ -189,7 +189,7 @@ export function AdminSchedule({ onEdit, onClose }: { onEdit: () => void; onClose
                 <div><dt>最終試合の終了</dt><dd className="num">{formatTime(draft.plan.endMin)}</dd></div>
                 <div><dt>1チームの最大連戦数</dt><dd>{draft.plan.longestRun > 1 ? <><span className="num">{draft.plan.longestRun}</span>試合</> : 'なし'}</dd></div>
               </dl>
-              {draft.plan.longestRun > 1 && <p className="muted small">この条件では、どこかのチームが続けて試合をします。1チームの試合数を減らすか、終了時間を延ばすと、減らせることがあります。</p>}
+              {draft.plan.longestRun > 2 && <p className="muted small">この条件では、3試合以上続けて出るチームがあります。1チームの試合数を減らすか、終了時間を延ばすと、減らせることがあります。</p>}
               <DraftList matches={draft.plan.matches} nameOf={nameOf} />
               <div className="submit-bar button-row">
                 <button type="button" className="btn btn-plus" disabled={pending} onClick={save}>この対戦表を保存する<Icon name="arrow" /></button>
