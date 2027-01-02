@@ -104,8 +104,8 @@ export function MatchPage() {
         <section className="confirm-prompt" aria-labelledby="confirm">
           <h2 id="confirm">試合が終わったら、結果を確定してください</h2>
           <p>{list.length ? '確定するまで、この試合は順位と得点ランキングに入りません。' : '0-0で終わったときも確定が必要です。確定するまで順位に入りません。'}</p>
-          <button type="button" className={`btn btn-wide${list.length ? ' btn-plus' : ''}`} disabled={pending} onClick={() => setFinished(true)}>
-            {list.length ? <>試合結果を確定する<Icon name="arrow" /></> : <><Icon name="check" />試合結果を確定する</>}
+          <button type="button" className={`btn btn-wide${list.length ? ' btn-primary' : ''}`} disabled={pending} onClick={() => setFinished(true)}>
+            {list.length ? '試合結果を確定する' : <><Icon name="check" />試合結果を確定する</>}
           </button>
         </section>
       )}
