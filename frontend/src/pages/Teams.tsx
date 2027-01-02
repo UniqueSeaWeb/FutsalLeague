@@ -13,17 +13,18 @@ export function TeamsPage() {
   const { tournament, entries, members, matches } = detail;
   useTitle(`チーム - ${tournament.name}`);
   const [adding, setAdding] = useState(false);
-  const idle = matches.length > 0
+  const finished = tournament.status === 'finished';
+  const idle = matches.length > 0 && !finished
     ? entries.filter((e) => !e.withdrawn && !matches.some((m) => m.homeEntryId === e.id || m.awayEntryId === e.id)) : [];
   return (
     <>
       <div className="section-head">
         <h1>チーム</h1>
-        {isAdmin && <button type="button" className="btn btn-primary" onClick={() => setAdding(true)}><Icon name="plus" />チームを追加する</button>}
+        {isAdmin && !finished && <button type="button" className="btn btn-primary" onClick={() => setAdding(true)}><Icon name="plus" />チームを追加する</button>}
       </div>
       {entries.length === 0
         ? <div className="card empty"><Icon name="users" /><p>参加チームはまだ登録されていません。</p></div>
-        : canEditMembers && <p>{isAdmin ? 'チームを選ぶと、メンバーの登録、チーム名の変更、不参加の設定ができます。' : '自分のチームを選んで、メンバーを登録してください。'}</p>}
+        : canEditMembers && <p>{finished ? 'チームを選ぶと、メンバーとチーム名を直せます。チームを追加・削除するときは、「管理」で大会を「開催中」に戻してください。' : isAdmin ? 'チームを選ぶと、メンバーの登録、チーム名の変更、不参加の設定ができます。' : '自分のチームを選んで、メンバーを登録してください。'}</p>}
       {isAdmin && idle.length > 0 && (
         <Notice kind="warn">
           <p>{idle.map((e) => e.name).join('、')}の試合がまだ組まれていません。<Link to={`/t/${tournament.id}`} state={{ edit: true }}>対戦表を組み直す</Link></p>
@@ -84,9 +85,9 @@ function TeamSettings({ entry }: { entry: Entry }) {
       <h2 id="team-settings">チームの設定</h2>
       <div className="button-row">
         <button type="button" className="btn btn-text" onClick={() => setRenaming(true)}><Icon name="pencil" />チーム名を変更する</button>
-        {entry.withdrawn
+        {tournament.status !== 'finished' && (entry.withdrawn
           ? <button type="button" className="btn btn-text" disabled={pending} onClick={rejoin}>参加に戻す</button>
-          : <button type="button" className="btn btn-danger" disabled={pending} onClick={leave}>{recorded ? '棄権にする' : '不参加にする'}</button>}
+          : <button type="button" className="btn btn-danger" disabled={pending} onClick={leave}>{recorded ? '棄権にする' : '不参加にする'}</button>)}
       </div>
       {renaming && (
         <RenameDialog

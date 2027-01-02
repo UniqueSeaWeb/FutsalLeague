@@ -1,7 +1,7 @@
 /** 管理者専用API */
 import { Hono } from 'hono';
 import { isValidDate } from '../../shared/date';
-import type { MatchInput } from '../../shared/types';
+import type { MatchInput, TournamentStatus } from '../../shared/types';
 import { login, logout, requireAdmin } from './auth';
 import { type AppEnv, bool, fail, id, int, isUniqueError, readBody, text } from './http';
 import { bump, refreshChampion } from './store';
@@ -123,9 +123,10 @@ admin.post('/tournaments/:id/entries', async (c) => {
   if (!names.length) throw fail(400, 'チーム名を入力してください。');
   const db = c.env.DB;
   const t = await db.prepare(
-    'SELECT (SELECT COUNT(*) FROM entries WHERE tournament_id = t.id) AS count FROM tournaments t WHERE id = ?',
-  ).bind(tid).first<{ count: number }>();
+    'SELECT status, (SELECT COUNT(*) FROM entries WHERE tournament_id = t.id) AS count FROM tournaments t WHERE id = ?',
+  ).bind(tid).first<{ status: TournamentStatus; count: number }>();
   if (!t) throw fail(404, '大会が見つかりません。');
+  if (t.status === 'finished') throw entriesLocked();
   if (t.count + names.length > MAX_ENTRIES) throw fail(400, `チームは${MAX_ENTRIES}チームまでです。`);
   try {
     await db.batch([insertEntries(db, tid, names), bump(db, tid)]);
@@ -136,11 +137,13 @@ admin.post('/tournaments/:id/entries', async (c) => {
   return c.json({ ok: true }, 201);
 });
 
+const entriesLocked = () => fail(409, '大会が終了しているため、チームを追加・削除できません。');
+
 const entryTournament = async (db: D1Database, entryId: string) => {
-  const row = await db.prepare('SELECT tournament_id AS tid FROM entries WHERE id = ?').bind(entryId)
-    .first<{ tid: string }>();
+  const row = await db.prepare('SELECT t.id AS tid, t.status FROM entries e JOIN tournaments t ON t.id = e.tournament_id WHERE e.id = ?')
+    .bind(entryId).first<{ tid: string; status: TournamentStatus }>();
   if (!row) throw fail(404, 'チームが見つかりません。');
-  return row.tid;
+  return row;
 };
 
 /** 指定チームの、まだ得点も確定もない試合を取り除く文 */
@@ -154,7 +157,8 @@ admin.patch('/entries/:id', async (c) => {
   const eid = c.req.param('id');
   const body = await readBody(c);
   const db = c.env.DB;
-  const tid = await entryTournament(db, eid);
+  const { tid, status } = await entryTournament(db, eid);
+  if (body.withdrawn !== undefined && status === 'finished') throw entriesLocked();
   const statements: D1PreparedStatement[] = [];
   if (body.name !== undefined) {
     statements.push(db.prepare('UPDATE entries SET name = ? WHERE id = ?').bind(text(body.name, 'チーム名', 30), eid));
@@ -177,7 +181,8 @@ admin.patch('/entries/:id', async (c) => {
 admin.delete('/entries/:id', async (c) => {
   const eid = c.req.param('id');
   const db = c.env.DB;
-  const tid = await entryTournament(db, eid);
+  const { tid, status } = await entryTournament(db, eid);
+  if (status === 'finished') throw entriesLocked();
   const played = `SELECT 1 FROM matches m WHERE ?1 IN (m.home_entry_id, m.away_entry_id)
     AND (m.finished = 1 OR EXISTS (SELECT 1 FROM goals g WHERE g.match_id = m.id))`;
   const [deleted] = await db.batch([

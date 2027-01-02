@@ -282,6 +282,22 @@ describe('大会の進行', () => {
     expect(names).toEqual(expect.arrayContaining(['旧部署', '新部署']));
   });
 
+  it('終了した大会では、チームを追加・削除できない', async () => {
+    const id = await setup();
+    const [a, b] = (await detail(id)).entries;
+    await adm('PATCH', `/admin/entries/${b!.id}`, { withdrawn: true });
+    await adm('PATCH', `/admin/tournaments/${id}`, { status: 'finished' });
+    const before = (await detail(id)).entries;
+    expect((await adm('POST', `/admin/tournaments/${id}/entries`, { names: ['飛び入り'] })).status).toBe(409);
+    expect((await adm('DELETE', `/admin/entries/${a!.id}`)).status).toBe(409);
+    expect((await adm('PATCH', `/admin/entries/${a!.id}`, { withdrawn: true })).status).toBe(409);
+    expect((await adm('PATCH', `/admin/entries/${b!.id}`, { withdrawn: false })).status).toBe(409);
+    expect((await detail(id)).entries).toEqual(before);
+    expect((await adm('PATCH', `/admin/entries/${a!.id}`, { name: '改名後' })).status).toBe(200); // 名前の訂正はできる
+    await adm('PATCH', `/admin/tournaments/${id}`, { status: 'active' });
+    expect((await adm('POST', `/admin/tournaments/${id}/entries`, { names: ['飛び入り'] })).status).toBe(201);
+  });
+
   it('大会を削除すると関連データも消える', async () => {
     const id = await setup();
     await adm('PUT', `/admin/tournaments/${id}/schedule`, await makeSchedule(id));

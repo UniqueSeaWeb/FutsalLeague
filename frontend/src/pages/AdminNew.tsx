@@ -10,8 +10,9 @@ const clean = (name: string) => name.replace(/\s+/g, ' ').trim();
 export const pickedTeams = ({ teams, typed }: Picked) => [...new Set([...teams, clean(typed)])].filter(Boolean);
 
 /** 過去のチームから選ぶ、または新しい名前を入力して、追加するチームを決める */
-export function TeamPicker({ value, onChange, exclude = [], error = '', onError }: {
-  value: Picked; onChange: (next: Picked) => void; exclude?: string[]; error?: string; onError: (message: string) => void;
+/** onSubmit を渡すと、入力した名前を一覧にためず、そのまま送る */
+export function TeamPicker({ value, onChange, exclude = [], error = '', onError, onSubmit }: {
+  value: Picked; onChange: (next: Picked) => void; exclude?: string[]; error?: string; onError: (message: string) => void; onSubmit?: () => void;
 }) {
   const { teams, typed } = value;
   const { data } = useLoad<{ name: string }[]>('/admin/past-teams');
@@ -39,6 +40,7 @@ export function TeamPicker({ value, onChange, exclude = [], error = '', onError 
         className="inline-form"
         onSubmit={(e) => {
           e.preventDefault();
+          if (onSubmit) { onSubmit(); return; }
           const n = clean(typed);
           if (!n) return;
           if (teams.includes(n) || exclude.includes(n)) { onError(`「${n}」はすでに入っています。別の名前を入力してください。`); return; }
@@ -46,9 +48,9 @@ export function TeamPicker({ value, onChange, exclude = [], error = '', onError 
         }}
       >
         <Field label="新しいチーム名" error={error} hint="合併は「営企・情シス」、分割は「営企A」「営企B」のように入力します。">
-          {(p) => <input {...p} type="text" required maxLength={30} autoComplete="off" value={typed} onChange={(e) => { onChange({ teams, typed: e.target.value }); onError(''); }} />}
+          {(p) => <input {...p} type="text" required={!onSubmit} maxLength={30} autoComplete="off" value={typed} onChange={(e) => { onChange({ teams, typed: e.target.value }); onError(''); }} />}
         </Field>
-        <button type="submit" className="btn"><Icon name="plus" />加える</button>
+        {!onSubmit && <button type="submit" className="btn"><Icon name="plus" />加える</button>}
       </form>
       {added.length > 0 && (
         <ul className="chip-list" aria-label="新しく加えるチーム">

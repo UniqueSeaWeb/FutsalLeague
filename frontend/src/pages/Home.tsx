@@ -75,7 +75,13 @@ export function Home() {
           {years.length > 1 && (
             <Field label="年度">
               {(p) => (
-                <select {...p} className="pulldown" value={year} onChange={(e) => setYear(e.target.value)}>
+                <select
+                  {...p} className="pulldown" value={year} onChange={(e) => setYear(e.target.value)}
+                  // 指やマウスで選んだあとは、フォーカスの枠を出さない（キーボードで操作したときだけ出す）
+                  onPointerDown={(e) => { e.currentTarget.dataset.pointer = ''; }}
+                  onKeyDown={(e) => { delete e.currentTarget.dataset.pointer; }}
+                  onBlur={(e) => { delete e.currentTarget.dataset.pointer; }}
+                >
                   <option value="">すべて</option>
                   {years.map((y) => <option key={y} value={String(y)}>{y ? `${y}年度` : '開催日未定'}</option>)}
                 </select>

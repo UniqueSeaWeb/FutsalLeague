@@ -121,6 +121,7 @@ export function AddTeamsDialog({ onClose }: { onClose: () => void }) {
   const body = useRef<HTMLDivElement>(null);
   const { run, pending } = useAction();
   const add = async () => {
+    if (pending) return;
     const taken = names.find((n) => exclude.includes(n));
     if (names.length === 0 || taken) {
       setError(taken ? `「${taken}」はすでに入っています。別の名前を入力してください。` : '追加するチームを選ぶか、名前を入力してください。');
@@ -135,7 +136,7 @@ export function AddTeamsDialog({ onClose }: { onClose: () => void }) {
   };
   return (
     <Dialog title="チームを追加" onClose={onClose}>
-      <div ref={body} className="dialog-body"><TeamPicker value={picked} onChange={setPicked} exclude={exclude} error={error} onError={setError} /></div>
+      <div ref={body} className="dialog-body"><TeamPicker value={picked} onChange={setPicked} exclude={exclude} error={error} onError={setError} onSubmit={() => void add()} /></div>
       <div className="actions">
         <button type="button" className="btn" onClick={onClose}>やめる</button>
         <button type="button" className="btn btn-primary" disabled={pending} onClick={add}>
