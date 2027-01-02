@@ -9,7 +9,7 @@
  *   btn-primary … 画面を進める操作
  *   btn         … それより控えめな操作と、優劣のない操作
  *   btn-text    … いちばん控えめな操作。取り消しや変更など。削除は赤い btn-danger（確認のダイアログでは btn-delete）
- * 緑や濃い緑の面の上では、緑のボタンは背景に紛れるので白くする（btn-primary は白い塗り、btn は白い枠、フォーカスの枠も白）。
+ * 緑や濃い緑の面の上では、緑のボタンは背景に紛れるので白くする（btn-primary は白い塗り、btn は白い枠）。
  * 黄色の上の文字は黒（白は読みにくいため不可）。
  * トーストの地色だけは、別にいただいたトーストの見本の色。
  * 余白はすべて8pxの倍数。
@@ -52,7 +52,7 @@
 @media (max-height: 480px) { :root { --header: 0px; } } /* 横向きのスマホでは、ヘッダーを残さない */
 
 *, *::before, *::after { box-sizing: border-box; }
-* { margin: 0; }
+* { margin: 0; outline: none; } /* 依頼により、フォーカスの枠はどの要素にも出さない */
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scrollbar-gutter: stable; scroll-padding-block: calc(var(--header) + 80px) 96px; }
 body {
   min-height: 100dvh;
@@ -73,9 +73,6 @@ h2 { font-size: 20px; line-height: 32px; font-weight: 700; }
 h3 { font-size: 18px; line-height: 24px; font-weight: 700; }
 h1, h2, h3, h4, .score, .confirm-score { color: var(--ink); }
 :is(.hero, .my-team, .winner) :is(h1, h2, h3) { color: inherit; }
-:is(main, [tabindex='-1']):focus { outline: none; }
-:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; box-shadow: 0 0 0 2px #fff; }
-:is(.hero, .my-team:not(.my-team-empty), .winner, .scoreboard) :focus-visible { outline-color: #fff; box-shadow: 0 0 0 2px var(--ink); }
 
 .num { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .muted { color: var(--ink-soft); }
@@ -168,7 +165,6 @@ progress::-moz-progress-bar { border-radius: 4px; background: var(--teal); }
 .tabs ul, .segment { border-radius: 32px; background: var(--track); box-shadow: inset 0 0 8px rgb(0 0 0 / .08), inset 0 0 0 1px rgb(0 0 0 / .04); }
 .tabs a { display: grid; justify-items: center; align-content: center; height: 56px; border-radius: 32px; color: var(--ink-soft); font-size: 12px; line-height: 16px; font-weight: 700; text-decoration: none; }
 .tabs a.active { background: var(--teal); color: #fff; }
-.tabs a:focus-visible { outline-offset: -4px; }
 @media (min-width: 800px) {
   .tabs { position: sticky; inset: var(--header) 0 auto; z-index: 2; padding: 8px var(--right) 8px var(--left); box-shadow: 0 1px 0 var(--line); }
   .tabs ul { width: fit-content; max-width: 100%; margin-inline: max(0px, (100% - var(--width)) / 2 + 16px) auto; padding: 8px; }
@@ -237,7 +233,7 @@ progress::-moz-progress-bar { border-radius: 4px; background: var(--teal); }
 .date-input input:focus + span { display: none; }
 @media (forced-colors: active) { .date-input span { display: none; } }
 .field select { padding-right: 48px; -webkit-appearance: none; appearance: none; background: var(--gym) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23008673' stroke='%23008673' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M8 10.5h8l-4 4z'/%3E%3C/svg%3E") no-repeat right 16px center / 24px; }
-.field :is(input, select):focus { border-color: var(--teal); outline: none; box-shadow: none; }
+.field :is(input, select):focus { border-color: var(--teal); }
 .field :is(input, select):disabled { background-color: var(--disabled); color: var(--ink-soft); opacity: 1; }
 .field input::placeholder { color: var(--ink-soft); }
 .hint { font-size: 12px; line-height: 16px; color: var(--ink-soft); }
@@ -247,8 +243,6 @@ progress::-moz-progress-bar { border-radius: 4px; background: var(--teal); }
 /* 画面の内容を切り替えるプルダウン。入力欄の select と違い、一覧も見本の形にする。
    未対応の環境では、一覧だけが端末の標準のものになる */
 .field .pulldown { padding: 0 48px 0 24px; border: 2px solid var(--teal); background-color: #fff; background-position: right 24px center; box-shadow: 0 4px 8px rgb(0 0 0 / .1); color: var(--teal); font-weight: 700; cursor: pointer; }
-.field .pulldown:focus { border-color: var(--teal); box-shadow: 0 4px 8px rgb(0 0 0 / .1); }
-.field .pulldown:focus-visible:not([data-pointer]) { outline: 3px solid var(--ink); outline-offset: 2px; }
 @supports (appearance: base-select) {
   .field .pulldown, .pulldown::picker(select) { appearance: base-select; }
   .field .pulldown { display: flex; align-items: center; justify-content: space-between; padding-right: 24px; background-image: none; }
@@ -259,7 +253,6 @@ progress::-moz-progress-bar { border-radius: 4px; background: var(--teal); }
   .pulldown option:last-child { border-bottom: 0; }
   .pulldown option:checked { font-weight: 700; }
   .pulldown option::checkmark { content: ''; flex: none; width: 24px; height: 24px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232e2e2e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 24px; }
-  .pulldown option:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; box-shadow: none; }
   @media (hover: hover) { .pulldown option:hover { background: var(--floor-pale); } }
 }
 .password { position: relative; }
@@ -292,7 +285,6 @@ fieldset { min-width: 0; padding: 0; border: 0; }
 .chip input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .chip > span { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 8px 16px 8px 8px; border-radius: 24px; background: #fff; box-shadow: inset 0 0 0 1px var(--teal); font-weight: 600; line-height: 24px; }
 .chip input:checked + span { background: var(--teal); color: #fff; }
-.chip input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 2px; }
 .chip-list { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip-list li { display: flex; max-width: 100%; align-items: center; padding-left: 16px; border-radius: 24px; background: var(--floor-pale); font-weight: 600; }
 .radios { display: grid; gap: 8px; }
@@ -375,7 +367,6 @@ body:has(dialog:modal) .toast button { display: none; }
 @media (hover: hover) { .team-card:hover { background: var(--floor-pale); } }
 .team-card.is-mine { background: var(--accent-pale); }
 @media (hover: hover) { .team-card.is-mine:hover { background: var(--accent-soft); } }
-.team-card:focus-visible { outline-offset: -4px; }
 .team-card > .icon { color: var(--teal); }
 
 /* ---- マイチーム ---- */
@@ -401,7 +392,6 @@ body:has(dialog:modal) .toast button { display: none; }
 .segment input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .segment span { display: grid; place-items: center; min-height: 48px; border-radius: 24px; color: var(--ink-soft); font-weight: 700; }
 .segment :checked + span { background: var(--teal); color: #fff; }
-.segment :focus-visible + span { outline: 3px solid var(--ink); outline-offset: 2px; }
 @media (min-width: 640px) { .confirm-prompt .btn { max-width: 400px; } .my-team { padding: 24px; } .my-team-empty { grid-template-columns: minmax(0, 1fr) auto; align-items: center; } .segment { max-width: 400px; } }
 
 /* ---- 対戦表 ---- */
@@ -414,7 +404,6 @@ body:has(dialog:modal) .toast button { display: none; }
 .match-card { display: grid; grid-template-columns: minmax(0, 1fr) 56px minmax(0, 1fr); align-items: center; align-content: start; gap: 0 8px; height: 100%; padding: 0 8px 8px; color: inherit; text-decoration: none; }
 .timeline li > .match-card { box-shadow: 0 -1px var(--line); }
 @media (hover: hover) { .match-card:hover { background: var(--gym); } }
-.match-card:focus-visible { outline-offset: -4px; }
 .match-card.is-mine { background: var(--accent-pale); }
 @media (hover: hover) { .match-card.is-mine:hover { background: var(--accent-soft); } }
 /* チーム名の幅を残すため、コートは上の行に置く */
@@ -473,7 +462,6 @@ body:has(dialog:modal) .toast button { display: none; }
 button.half { cursor: pointer; }
 button.half:active { background: rgb(255 255 255 / .16); }
 @media (hover: hover) { button.half:hover { background: rgb(255 255 255 / .16); } }
-button.half:focus-visible { outline-offset: -8px; }
 .half-team { align-self: start; max-width: min(100%, 240px); font-size: 18px; line-height: 24px; font-weight: 800; }
 .half-team .name-ends { justify-content: center; }
 .half-team.mine .name-ends > span { padding-bottom: 8px; } /* 下線が次の行の文字に重ならないようにする */
@@ -603,8 +591,6 @@ dialog::backdrop { background: rgb(0 61 52 / .9); overflow: hidden; overscroll-b
 .dialog-close { position: absolute; top: -24px; right: -16px; z-index: 1; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--text); cursor: pointer; }
 .dialog-close .icon { width: 40px; height: 40px; padding: 4px; border-radius: 50%; background: var(--accent); stroke-width: 2.5; }
 /* 枠は、押せる範囲ではなく見えている丸に沿わせる */
-.dialog-close:focus-visible { outline: none; box-shadow: none; }
-.dialog-close:focus-visible .icon { outline: 3px solid var(--ink); outline-offset: 2px; box-shadow: 0 0 0 2px #fff; }
 @media (hover: hover) { .dialog-close:hover .icon { background: var(--accent-soft); } }
 .dialog-panel > h1 { color: var(--ink); padding: 32px 24px 16px; font-size: 22px; line-height: 32px; }
 .draft-teams { min-width: 0; }
