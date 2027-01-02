@@ -46,7 +46,7 @@ export function RankingPage() {
                   <span className="sub narrow">{r.won}勝{r.drawn}分{r.lost}敗</span>
                 </th>
                 {/* 狭い画面では、右側の列の代わりに計算の元になる数を小さく添える */}
-                <td className="num point">{r.average?.toFixed(2) ?? '-'}{r.played > 0 && <span className="sub narrow">{r.points}÷{r.played}試合</span>}</td>
+                <td className="num point"><span>{r.average?.toFixed(2) ?? '-'}</span>{r.played > 0 && <span className="sub narrow">{r.points}÷{r.played}試合</span>}</td>
                 <td className="num">{r.played ? signed(r.goalDiff) : '-'}{r.played > 0 && <span className="sub narrow">得{r.goalsFor} 失{r.goalsAgainst}</span>}</td>
                 <td className="wide left">{r.won}勝{r.drawn}分{r.lost}敗</td>
                 <td className="num wide">{r.points}</td><td className="num wide">{r.played}</td>

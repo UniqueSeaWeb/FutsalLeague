@@ -30,7 +30,7 @@ function confetti(count: number) {
   paper.castShadow = true;
   paper.instanceMatrix.setUsage(DynamicDrawUsage);
   paper.frustumCulled = false;
-  const colors = ['#fabf00', '#fde599', '#fff', '#33ad9c', '#008673'].map((c) => new Color(c));
+  const colors = ['#d9b350', '#f9ebbd', '#fff', '#e3c26a', '#b98d28'].map((c) => new Color(c));
   for (let i = 0; i < count; i++) paper.setColorAt(i, colors[i % colors.length]!);
   const random = dice(11);
   const bits = Array.from({ length: count }, (_, i) => {

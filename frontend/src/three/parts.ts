@@ -288,7 +288,7 @@ export function ballShadow(radius: number) {
   return shadow;
 }
 
-const paintWhite = () => new MeshPhysicalMaterial({ color: '#f4f5f2', roughness: 0.36, clearcoat: 0.6, clearcoatRoughness: 0.2, envMapIntensity: 0.7 });
+const paintGold = () => new MeshPhysicalMaterial({ color: '#e8b93f', metalness: 0.55, roughness: 0.3, clearcoat: 0.6, clearcoatRoughness: 0.2, envMapIntensity: 0.7 });
 
 /** ネット。太さのある撚った糸で編む */
 export function weave() {
@@ -337,7 +337,7 @@ export function netting(width: number, height: number, map: CanvasTexture, [nx, 
 /** ゴール。枠の正面が z=0、ネットは -z 側で depth だけ奥にあり、裾は slope だけさらに広がる */
 export function goal(width: number, height: number, depth: number, slope: number, cells: [number, number] = [1, 1]) {
   const group = new Group();
-  const white = paintWhite();
+  const paint = paintGold();
   const steel = new MeshStandardMaterial({ color: '#aeb8b5', roughness: 0.4, metalness: 0.7 });
   const bar = (radius: number, from: [number, number, number], to: [number, number, number], material: MeshStandardMaterial) => {
     const [a, b] = [new Vector3(...from), new Vector3(...to)];
@@ -350,7 +350,7 @@ export function goal(width: number, height: number, depth: number, slope: number
   const half = width / 2;
   const map = weave();
   for (const x of [-half, half]) {
-    bar(0.05, [x, 0, 0], [x, height + 0.05, 0], white);
+    bar(0.05, [x, 0, 0], [x, height + 0.05, 0], paint);
     bar(0.022, [x, height, 0], [x, height, -depth], steel);
     bar(0.022, [x, height, -depth], [x, 0.03, -depth - slope], steel);
     bar(0.022, [x, 0.03, 0], [x, 0.03, -depth - slope], steel);
@@ -363,7 +363,7 @@ export function goal(width: number, height: number, depth: number, slope: number
     side.rotation.y = Math.PI / 2;
     group.add(side);
   }
-  bar(0.05, [-half - 0.05, height, 0], [half + 0.05, height, 0], white);
+  bar(0.05, [-half - 0.05, height, 0], [half + 0.05, height, 0], paint);
   bar(0.022, [-half, height, -depth], [half, height, -depth], steel);
   bar(0.022, [-half, 0.03, -depth - slope], [half, 0.03, -depth - slope], steel);
   const roof = netting(width, depth, map);
