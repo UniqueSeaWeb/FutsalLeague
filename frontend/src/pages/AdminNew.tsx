@@ -107,9 +107,8 @@ export function AdminNew() {
         <TeamPicker value={draft} onChange={update} error={error} onError={setError} />
       </section>
       <div className="submit-bar">
-        <button type="submit" form="create" className="btn btn-plus btn-wide" disabled={pending}>
+        <button type="submit" form="create" className="btn btn-primary btn-wide" disabled={pending}>
           {teams.length ? `${teams.length}チームで大会を作成する` : '大会を作成する'}
-          <Icon name="arrow" />
         </button>
         <p className="muted small">チームは作成後や大会当日にも追加できます。</p>
       </div>

@@ -3,10 +3,9 @@
  * 強調が競合しないように、塗りは次の3つに絞る。ほかは白い面と線、文字の大きさで差をつける。
  *   濃い緑の塗り … その画面の主役（看板・マイチーム・優勝）。1画面に1つまで
  *   緑の塗り     … 押してほしいボタン、選んだもの（タブ・選択肢）、試合中、スコアボード
- *   黄色         … マイチームの印、優勝、いちばん押してほしいボタンの矢印。薄い黄色は、マイチームの行と確認してほしいこと
- * ボタンは、押してほしい度合いの高い順に4段階。並べるときは差をつけ、btn-primary は2つ並べない。
- *   btn-plus    … 流れを締めくくる操作（対戦表の保存・大会の作成）。1画面に1つ
- *   btn-primary … 画面を進める操作・試合結果の確定
+ *   黄色         … マイチームの印、優勝。薄い黄色は、マイチームの行と確認してほしいこと
+ * ボタンは、押してほしい度合いの高い順に3段階。並べるときは差をつけ、btn-primary は2つ並べない。
+ *   btn-primary … 画面を進める操作・流れを締めくくる操作
  *   btn         … それより控えめな操作と、優劣のない操作
  *   btn-text    … いちばん控えめな操作。取り消しや変更など。削除は赤い btn-danger（確認のダイアログでは btn-delete）
  * 緑や濃い緑の面の上では、緑のボタンは背景に紛れるので白くする（btn-primary は白い塗り、btn は白い枠）。
@@ -187,10 +186,8 @@ progress::-moz-progress-bar { border-radius: 4px; background: var(--teal); }
 /* ---- ボタンと入力 ---- */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 8px 24px; border: 0; border-radius: 24px; background: #fff; box-shadow: inset 0 0 0 3px currentColor; color: var(--teal); font-weight: 700; line-height: 24px; text-decoration: none; cursor: pointer; }
 .btn:has(> .icon:first-child) { padding-left: 16px; }
-.btn-primary, .btn-plus { background: var(--teal); box-shadow: none; color: #fff; }
+.btn-primary { background: var(--teal); box-shadow: none; color: #fff; }
 .btn-next:has(> .icon:first-child) { padding: 8px 16px 8px 24px; } /* アイコンが後ろに付くボタン */
-.btn-plus { position: relative; padding: 8px 56px 8px 32px; }
-.btn-plus > .icon { position: absolute; top: calc(50% - 16px); right: 8px; width: 32px; height: 32px; padding: 4px; border-radius: 50%; background: var(--accent); color: var(--text); }
 .btn-text, .btn-danger { justify-self: start; padding: 8px 0; border-radius: 8px; background: none; box-shadow: none; color: var(--link); }
 .btn:is(.btn-text, .btn-danger):has(> .icon) { padding-left: 0; }
 .button-row .btn-text + .btn { margin-left: 16px; }
@@ -209,7 +206,6 @@ progress::-moz-progress-bar { border-radius: 4px; background: var(--teal); }
 .btn-wide { width: 100%; min-height: 56px; border-radius: 32px; }
 .btn:disabled:disabled { background: var(--disabled); box-shadow: none; color: var(--on-disabled); cursor: not-allowed; }
 .btn:is(.btn-text, .btn-danger):disabled:disabled { background: none; color: var(--ink-soft); text-decoration: none; }
-.btn-plus:disabled > .icon { background: none; color: inherit; }
 .btn-icon { display: inline-grid; place-items: center; flex: none; width: 48px; height: 48px; border: 0; border-radius: 50%; background: none; color: var(--teal); cursor: pointer; }
 @media (hover: hover) { .btn-icon:hover { background: var(--floor-pale); } }
 .btn-icon:disabled { background: none; color: var(--on-disabled); cursor: not-allowed; }

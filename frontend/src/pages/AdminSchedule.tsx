@@ -192,7 +192,7 @@ export function AdminSchedule({ onEdit, onClose }: { onEdit: () => void; onClose
               {draft.plan.longestRun > 2 && <p className="muted small">この条件では、3試合以上続けて出るチームがあります。1チームの試合数を減らすか、終了時間を延ばすと、減らせることがあります。</p>}
               <DraftList matches={draft.plan.matches} nameOf={nameOf} />
               <div className="submit-bar button-row">
-                <button type="button" className="btn btn-plus" disabled={pending} onClick={save}>この対戦表を保存する<Icon name="arrow" /></button>
+                <button type="button" className="btn btn-primary" disabled={pending} onClick={save}>この対戦表を保存する</button>
                 <button type="button" className="btn" disabled={pending} onClick={() => { generate(draft.seed + 1); toast('別の組み合わせに変えました'); }}><Icon name="shuffle" />別の組み合わせにする</button>
               </div>
               <p className="muted small">保存したあと、1試合ずつ手直しできます。</p>
