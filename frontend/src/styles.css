@@ -511,11 +511,6 @@ button.goal:active { opacity: .6; }
   .winner-name .icon { width: 64px; height: 64px; }
   .winner-name strong { font-size: 40px; line-height: 56px; }
 }
-.marks { display: flex; flex-wrap: wrap; align-items: center; }
-.mark { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linejoin: round; }
-.mark-draw { stroke-width: 2; }
-.mark-loss { fill: currentColor; color: var(--ink-soft); }
-.my-team .mark { color: #fff; }
 .record { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; font-size: 14px; line-height: 24px; }
 .record .num { font-size: 18px; }
 .table-wrap { overflow-x: auto; padding: 0; }
