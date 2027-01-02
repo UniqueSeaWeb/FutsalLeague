@@ -1,6 +1,6 @@
 import { PerspectiveCamera } from 'three';
-import { ball, ballShadow, court, floodlights, goal, L, night, stands, TOWER_Z } from './parts';
-import { createStage, ease, mix, type StageEvents } from './stage';
+import { ball, ballShadow, court, floodlights, goal, L, night, stands, surroundings, TOWER_Z } from './parts';
+import { breathe, createStage, ease, mix, type StageEvents } from './stage';
 
 const BALL_R = 0.5;
 const BALL_X = 1.5;
@@ -12,18 +12,25 @@ const INTRO_MS = 3200;
  * トップ画面の夜のスタジアム。floor の上端あたりに地平線を合わせる。
  * 動くのは最初の数秒と、スクロール・マウス操作の間だけ
  */
-export function startStadium(host: HTMLElement, floor: HTMLElement, { still, ...events }: StageEvents) {
-  const scene = night();
+export async function startStadium(host: HTMLElement, floor: HTMLElement, { still, ...events }: StageEvents) {
+  const scene = night(0, 0);
   const lights = floodlights();
   const theBall = ball(BALL_R);
+  await breathe();
   const shadow = ballShadow(BALL_R);
-  scene.add(court(), stands(), lights.group, goal(-L / 2, 1), goal(L / 2, -1), shadow, theBall);
+  const pitch = court();
+  await breathe();
+  pitch.blades(36000, [-9, 9], [-5, 6.5], 0.07);
+  await breathe();
+  const { group: farGoal } = goal(3, 2, 0.8, 0.7);
+  farGoal.position.z = -L / 2;
+  scene.add(pitch.group, stands(), lights.group, farGoal, shadow, theBall);
   const camera = new PerspectiveCamera(40, 1, 0.1, 200);
   let played = still ? INTRO_MS : 0;
   let pointer = 0;
   let sway = 0;
 
-  const stage = createStage(host, scene, camera, {
+  const stage = createStage(host, scene, camera, surroundings(), {
     ...events,
     layout(w, h) {
       // 文字の下の空いた部分に地平線が来るよう、画角は変えずに絵だけを上下にずらす

@@ -1,9 +1,8 @@
 import {
-  CanvasTexture, CylinderGeometry, DoubleSide, DynamicDrawUsage, Group, InstancedMesh, Mesh, MeshBasicMaterial, Object3D, Color,
-  PerspectiveCamera, PlaneGeometry, RepeatWrapping, Vector3,
+  Color, DoubleSide, DynamicDrawUsage, Group, InstancedMesh, MeshStandardMaterial, Object3D, PerspectiveCamera, PlaneGeometry, Vector3,
 } from 'three';
-import { ball, ballShadow, court, floodlights, L, night, stands, texture, TOWER_Z } from './parts';
-import { createStage, ease, mix, type StageEvents } from './stage';
+import { ball, ballShadow, court, dice, floodlights, goal, L, night, stands, surroundings, TOWER_Z } from './parts';
+import { breathe, createStage, ease, mix, type StageEvents } from './stage';
 
 // ゴール裏から見た場面。原点はネットの足元、手前が +z
 const GOAL_W = 3;
@@ -25,60 +24,15 @@ const NX = 48;
 const NY = 32;
 const base = (y: number) => SLOPE * (1 - y / GOAL_H);
 
-/** ネットの網目。size は縦横のメートル */
-function mesh(width: number, height: number, map: CanvasTexture, [nx, ny] = [1, 1]) {
-  const own = map.clone();
-  own.repeat.set(Math.round(width / 0.15), Math.round(height / 0.15));
-  return new Mesh(new PlaneGeometry(width, height, nx, ny), new MeshBasicMaterial({ map: own, transparent: true, side: DoubleSide, depthWrite: false }));
-}
-
-function goalFromBehind() {
-  const group = new Group();
-  const weave = texture(64, 64, (g) => {
-    g.strokeStyle = 'rgb(255 255 255 / .8)';
-    g.lineWidth = 7;
-    g.strokeRect(0, 0, 64, 64);
-  });
-  weave.wrapS = weave.wrapT = RepeatWrapping;
-  weave.anisotropy = 4;
-  const bar = (length: number, radius: number, color: string, x: number, y: number, z: number, turn: 'x' | 'z' | null) => {
-    const m = new Mesh(new CylinderGeometry(radius, radius, length, 12), new MeshBasicMaterial({ color }));
-    m.position.set(x, y, z);
-    if (turn) m.rotation[turn] = Math.PI / 2;
-    group.add(m);
-  };
-  const half = GOAL_W / 2;
-  for (const x of [-half, half]) {
-    bar(GOAL_H, 0.05, '#fff', x, GOAL_H / 2, -DEPTH, null);
-    bar(DEPTH, 0.02, '#99d6cd', x, GOAL_H, -DEPTH / 2, 'x');
-    const side = mesh(DEPTH, GOAL_H, weave);
-    side.position.set(x, GOAL_H / 2, -DEPTH / 2);
-    side.rotation.y = Math.PI / 2;
-    group.add(side);
-  }
-  bar(GOAL_W + 0.1, 0.05, '#fff', 0, GOAL_H, -DEPTH, 'z');
-  bar(GOAL_W, 0.02, '#99d6cd', 0, GOAL_H, 0, 'z');
-  const roof = mesh(GOAL_W, DEPTH, weave);
-  roof.position.set(0, GOAL_H, -DEPTH / 2);
-  roof.rotation.x = Math.PI / 2;
-  const net = mesh(GOAL_W, GOAL_H, weave, [NX, NY]);
-  net.position.y = GOAL_H / 2;
-  net.renderOrder = 2; // 手前のネットはボールより後に描く
-  net.frustumCulled = false;
-  weave.dispose();
-  group.add(roof, net);
-  return { group, net };
-}
-
 /** ゴールの両脇から上がる紙吹雪 */
 function confetti(count: number) {
-  const paper = new InstancedMesh(new PlaneGeometry(0.07, 0.1), new MeshBasicMaterial({ side: DoubleSide }), count);
+  const paper = new InstancedMesh(new PlaneGeometry(0.07, 0.1), new MeshStandardMaterial({ side: DoubleSide, color: new Color(2.2, 2.2, 2.2), roughness: 0.4, envMapIntensity: 3 }), count);
+  paper.castShadow = true;
   paper.instanceMatrix.setUsage(DynamicDrawUsage);
   paper.frustumCulled = false;
   const colors = ['#fabf00', '#fde599', '#fff', '#33ad9c', '#008673'].map((c) => new Color(c));
   for (let i = 0; i < count; i++) paper.setColorAt(i, colors[i % colors.length]!);
-  let seed = 11;
-  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const random = dice(11);
   const bits = Array.from({ length: count }, (_, i) => {
     const side = i % 2 ? 1 : -1;
     return {
@@ -115,23 +69,27 @@ function confetti(count: number) {
 }
 
 /** シュートがゴールに入り、ネットが揺れる。area の範囲にゴールを収める。goal のときに onGoal を呼ぶ */
-export function startWinner(host: HTMLElement, area: HTMLElement, { still, onGoal, ...events }: StageEvents & { onGoal: () => void }) {
-  const scene = night();
+export async function startWinner(host: HTMLElement, area: HTMLElement, { still, onGoal, ...events }: StageEvents & { onGoal: () => void }) {
+  const scene = night(-DEPTH - L / 2, -1);
   const lights = floodlights();
   const pitch = new Group();
-  pitch.add(court(), stands(), lights.group);
+  const turf = court();
+  await breathe();
+  turf.blades(44000, [-5, 5], [L / 2 - 2.4, L / 2 + 5], 0.045);
+  pitch.add(turf.group, stands(), lights.group);
   pitch.position.z = -DEPTH - L / 2;
-  const ground = new Mesh(new PlaneGeometry(80, 24), new MeshBasicMaterial({ color: '#005045' }));
-  ground.rotation.x = -Math.PI / 2;
-  ground.position.y = -0.03;
-  const line = new Mesh(new PlaneGeometry(20, 0.1), new MeshBasicMaterial({ color: '#fff' }));
-  line.rotation.x = -Math.PI / 2;
-  line.position.set(0, 0.005, -DEPTH);
-  const { group, net } = goalFromBehind();
+  // ゴールは手前（+z）にネットを張るので、裏返して置く
+  const { group, back: net } = goal(GOAL_W, GOAL_H, DEPTH, SLOPE, [NX, NY]);
+  group.rotation.y = Math.PI;
+  group.position.z = -DEPTH;
+  net.renderOrder = 2; // 手前のネットはボールより後に描く
+  net.frustumCulled = false;
+  await breathe();
   const theBall = ball(R);
+  await breathe();
   const shadow = ballShadow(R);
   const papers = confetti(140);
-  scene.add(pitch, ground, line, group, shadow, theBall, papers.paper);
+  scene.add(pitch, group, shadow, theBall, papers.paper);
   const camera = new PerspectiveCamera(40, 1, 0.1, 200);
 
   // ネットは「面の膨らみ」を格子で持ち、波として伝える
@@ -200,8 +158,13 @@ export function startWinner(host: HTMLElement, area: HTMLElement, { still, onGoa
 
   const show = (real: number) => {
     const points = net.geometry.attributes.position!;
-    for (let k = 0; k < size; k++) points.setZ(k, base(points.getY(k) + GOAL_H / 2) + bulge[k]!);
+    for (let k = 0; k < size; k++) {
+      const column = k % (NX + 1);
+      const mirrored = k - column + NX - column; // ゴールを裏返しに置いているので、左右も入れ替える
+      points.setZ(k, -base(points.getY(k) + GOAL_H / 2) - bulge[mirrored]!);
+    }
     points.needsUpdate = true;
+    net.geometry.computeVertexNormals(); // たわみに合わせて陰影も変える
     theBall.position.copy(at);
     theBall.rotation.set(-at.z * 2.4, 0.4, at.x * 3);
     shadow.position.set(at.x, 0.012, at.z);
@@ -221,7 +184,7 @@ export function startWinner(host: HTMLElement, area: HTMLElement, { still, onGoa
     real = 1e4;
   }
 
-  const stage = createStage(host, scene, camera, {
+  const stage = createStage(host, scene, camera, surroundings(), {
     ...events,
     layout(w, h) {
       const box = { x: area.offsetLeft + area.offsetWidth / 2, bottom: area.offsetTop + area.offsetHeight, w: area.offsetWidth, h: area.offsetHeight };

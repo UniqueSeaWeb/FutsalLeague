@@ -10,7 +10,7 @@ export function Winner({ name }: { name: string }) {
   const [moves, setMoves] = useState(false);
   const { ready, stage } = use3d(true, async (events) => {
     const { startWinner } = await import('../three/winner');
-    const started = startWinner(host.current!, area.current!, { ...events, onGoal: () => setGoals((n) => n + 1) });
+    const started = await startWinner(host.current!, area.current!, { ...events, onGoal: () => setGoals((n) => n + 1) });
     setMoves(!events.still);
     return started;
   });
