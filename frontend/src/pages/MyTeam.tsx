@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { formatTime } from '../../../shared/date';
 import { teamStandings } from '../../../shared/standings';
-import { Dialog, Icon, Marks, Name, useFeedback } from '../ui';
+import { Dialog, Icon, Marks, Name, useFeedback, TeamName } from '../ui';
 import { CourtName } from './CourtName';
 import { useTournamentContext } from './context';
 
@@ -47,7 +47,7 @@ export function MyTeamCard() {
       <div className="my-team-main">
         {row?.rank && <p className="my-team-rank"><span className="num">{row.rank}</span>位</p>}
         <div>
-          <h2 id="my-team"><Name text={nameOf(mine)} lines={2} /></h2>
+          <h2 id="my-team"><TeamName text={nameOf(mine)} /></h2>
           <p className="record">
             {row?.rank
               ? <><Marks results={row.results} /><span>{row.won}勝{row.drawn}分{row.lost}敗</span><span><span className="num">{row.average?.toFixed(2)}</span>pt</span></>

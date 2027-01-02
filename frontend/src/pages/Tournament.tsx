@@ -28,7 +28,7 @@ function TournamentView({ id }: { id: string }) {
   if (!detail || error?.notFound) {
     return (
       <div className="page stack">
-        {error?.notFound && <><Notice kind="error"><p>{error.message}</p></Notice><p><Link className="btn btn-text" to="/">大会一覧へ戻る</Link></p></>}
+        {error?.notFound && <><Notice kind="error"><p>{error.message}</p></Notice><p><Link className="btn btn-text" to="/">トップへ戻る</Link></p></>}
         {error && !error.notFound && <LoadError message={error.message} onRetry={refresh} />}
         {!error && <Loading />}
       </div>

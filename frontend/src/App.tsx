@@ -9,7 +9,7 @@ import { MatchPage } from './pages/MatchPage';
 import { RankingPage, ScorersPage } from './pages/Ranking';
 import { TeamPage, TeamsPage } from './pages/Teams';
 import { MatchesPage, TournamentLayout } from './pages/Tournament';
-import { FeedbackProvider, Logo } from './ui';
+import { FeedbackProvider, Icon, Logo } from './ui';
 
 function Shell() {
   const { pathname, state } = useLocation();
@@ -43,7 +43,9 @@ function Shell() {
       </a>
       <header className="site-header">
         <div className="site-header-inner">
-          <Link to="/" className="brand"><Logo />本社部フットサルリーグ</Link>
+          <Link to="/" className="brand">
+            {pathname === '/' ? <><Logo />本社部フットサルリーグ</> : <><Icon name="back" /><Logo />トップへ戻る</>}
+          </Link>
           <AccountButton />
         </div>
       </header>
@@ -58,7 +60,7 @@ function NotFound() {
     <div className="page stack">
       <h1>ページが見つかりません</h1>
       <p>URLが変わったか、削除された可能性があります。</p>
-      <p><Link className="btn btn-text" to="/">大会一覧へ戻る</Link></p>
+      <p><Link className="btn btn-text" to="/">トップへ戻る</Link></p>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { scorerStandings, teamStandings } from '../../../shared/standings';
 import { useTitle } from '../hooks';
-import { Icon, Marks, Name, Phrased } from '../ui';
+import { Icon, Marks, Name, Phrased, TeamName } from '../ui';
 import { useTournamentContext } from './context';
 import { FinishPrompt } from './FinishPrompt';
 import { MyTag } from './MyTeam';
@@ -42,7 +42,7 @@ export function RankingPage() {
               <tr key={r.entry.id} className={`${r.rank === 1 ? 'top' : ''}${r.entry.id === mine ? ' mine' : ''}`}>
                 <td className="num rank"><span>{r.rank ?? '-'}</span></td>
                 <th scope="row">
-                  {r.entry.id === mine && <MyTag />}<Name text={r.entry.name} lines={2} />{r.entry.withdrawn && <span className="muted">（棄権）</span>}
+                  {r.entry.id === mine && <MyTag />}<TeamName text={r.entry.name} />{r.entry.withdrawn && <span className="muted">（棄権）</span>}
                   <span className="sub narrow"><Marks results={r.results} /><span className="sr-only">{r.won}勝{r.drawn}分{r.lost}敗</span></span>
                 </th>
                 {/* 狭い画面では、右側の列の代わりに計算の元になる数を小さく添える */}

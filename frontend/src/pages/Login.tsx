@@ -1,7 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { api, errorMessage, setSession, useIsAdmin } from '../api';
 import { useTitle } from '../hooks';
-import { BackLink, Dialog, Field, Icon, useAction, useFeedback } from '../ui';
+import { Dialog, Field, Icon, useAction, useFeedback } from '../ui';
 
 /** ログインすると、いま開いている画面に管理者の機能が加わる（URLは変わらない） */
 function LoginForm({ onDone }: { onDone?: () => void }) {
@@ -83,7 +83,6 @@ function LoginRequired() {
     <div className="page page-narrow stack">
       <h1>管理者ログイン</h1>
       <div className="card"><LoginForm /></div>
-      <BackLink to="/">大会一覧へ戻る</BackLink>
     </div>
   );
 }

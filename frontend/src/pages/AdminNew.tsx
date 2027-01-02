@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { api } from '../api';
 import { useLoad, useTitle } from '../hooks';
-import { BackLink, DateField, Field, Icon, Name, useAction } from '../ui';
+import { DateField, Field, Icon, Name, useAction } from '../ui';
 
 export interface Picked { teams: string[]; typed: string }
 const clean = (name: string) => name.replace(/\s+/g, ' ').trim();
@@ -90,7 +90,6 @@ export function AdminNew() {
 
   return (
     <div className="page stack">
-      <BackLink to="/">大会一覧へ戻る</BackLink>
       <h1>新しい大会を作る</h1>
       <form id="create" className="form-grid card" onSubmit={(e) => { e.preventDefault(); void create(); }}>
         <Field label="大会名">
