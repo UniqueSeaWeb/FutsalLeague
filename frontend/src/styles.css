@@ -592,7 +592,8 @@ tr > :last-child { padding-right: 16px; }
 .facts .num { font-size: 28px; }
 .submit-bar { display: grid; gap: 8px; }
 .submit-bar.button-row { display: flex; }
-@media (min-width: 640px) { .facts { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 799px) { .facts > :last-child { grid-column: 1 / -1; } }
+@media (min-width: 800px) { .facts { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 
 /* ---- ダイアログ ---- */
 dialog { width: max(min(328px, 100% - 32px), min(90%, 592px)); max-width: none; max-height: none; margin: auto; padding: 0; border: 0; overflow: visible; background: none; color: var(--text); }

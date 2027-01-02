@@ -64,14 +64,14 @@ describe('createPlan', () => {
     }
   });
 
-  it('休みを取れる条件では連戦を作らず、backToBack は実際の連戦の数と一致する', () => {
+  it('休みを取れる条件では連戦を作らず、連戦の回数と最大は実際の対戦表と一致する', () => {
     for (const [n, courts, endMin] of [[8, 2, 660], [10, 2, 720], [12, 2, 720], [14, 3, 660], [6, 3, 720]] as const) {
       const p = plan({ entryIds: teams(n), startMin: 540, endMin, courts });
       expect(p.backToBack).toBe(0);
       expect(countRuns(p, teams(n))).toEqual({ backToBack: 0, longest: 1 });
     }
     const busy = plan({ entryIds: teams(11), startMin: 540, endMin: 660, courts: 3, gamesPerTeam: 4 });
-    expect(countRuns(busy, teams(11)).backToBack).toBe(busy.backToBack);
+    expect(countRuns(busy, teams(11))).toEqual({ backToBack: busy.backToBack, longest: busy.longestRun });
     expect(busy.backToBack).toBeLessThanOrEqual(3);
   });
 

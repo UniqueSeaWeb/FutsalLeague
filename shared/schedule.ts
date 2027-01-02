@@ -44,6 +44,8 @@ export interface Plan {
   endMin: number;
   /** 休みなしの連戦が発生する回数（全チーム合計） */
   backToBack: number;
+  /** 1チームが続けて出る試合の最大。連戦がなければ1 */
+  longestRun: number;
   /** チームごとの試合数（残す試合も含む）の最小と最大 */
   minGames: number;
   maxGames: number;
@@ -175,10 +177,15 @@ function countBackToBack(slots: Pair[][], resting: Set<number>): number {
   return count;
 }
 
-/** 3試合続けて出るチームがあるか */
-function hasLongRun(slots: Pair[][], resting: Set<number>): boolean {
-  const teams = [resting, ...slots.map((slot) => new Set(slot.flat()))];
-  return teams.some((now, t) => t > 1 && [...now].some((team) => teams[t - 1]!.has(team) && teams[t - 2]!.has(team)));
+/** 1チームが続けて出る試合の最大。連戦がなければ1 */
+function longestRun(slots: Pair[][], resting: Set<number>): number {
+  let run = new Map([...resting].map((team) => [team, 1]));
+  let longest = 1;
+  for (const slot of slots) {
+    run = new Map(slot.flat().map((team) => [team, (run.get(team) ?? 0) + 1]));
+    longest = Math.max(longest, ...run.values());
+  }
+  return longest;
 }
 
 interface Draw { slots: Pair[][]; backToBack: number; deficit: number }
@@ -384,10 +391,11 @@ export function createPlan(options: PlanOptions): PlanResult {
       matches,
       endMin: startMin + (slots.length - 1) * step + timing.match,
       backToBack,
+      longestRun: longestRun(slots, resting),
       minGames: Math.min(...totals),
       maxGames: Math.max(...totals),
     };
-    return { plan, tiring: backToBack > n / 2 || hasLongRun(slots, resting) };
+    return { plan, tiring: backToBack > n / 2 || plan.longestRun > 2 };
   };
 
   const tooShort = {

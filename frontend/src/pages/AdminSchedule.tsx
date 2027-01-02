@@ -186,11 +186,10 @@ export function AdminSchedule({ onEdit, onClose }: { onEdit: () => void; onClose
                 <div><dt>試合時間</dt><dd><span className="num">{draft.plan.matchMinutes}</span>分</dd></div>
                 <div><dt>インターバル</dt><dd><span className="num">{draft.plan.intervalMinutes}</span>分</dd></div>
                 <div><dt>1チームの試合数</dt><dd><span className="num">{draft.plan.minGames === draft.plan.maxGames ? draft.plan.minGames : `${draft.plan.minGames}〜${draft.plan.maxGames}`}</span>試合</dd></div>
-                <div><dt>試合の合計</dt><dd><span className="num">{draft.plan.matches.length}</span>試合</dd></div>
                 <div><dt>最終試合の終了</dt><dd className="num">{formatTime(draft.plan.endMin)}</dd></div>
-                <div><dt>休みなしの連戦</dt><dd>{draft.plan.backToBack ? <><span className="num">{draft.plan.backToBack}</span>回</> : 'なし'}</dd></div>
+                <div><dt>1チームの最大連戦数</dt><dd>{draft.plan.longestRun > 1 ? <><span className="num">{draft.plan.longestRun}</span>試合</> : 'なし'}</dd></div>
               </dl>
-              {draft.plan.backToBack > 0 && <p className="muted small">この条件では、どこかのチームが続けて試合をします。1チームの試合数を減らすか、終了時間を延ばすと、減らせることがあります。</p>}
+              {draft.plan.longestRun > 1 && <p className="muted small">この条件では、どこかのチームが続けて試合をします。1チームの試合数を減らすか、終了時間を延ばすと、減らせることがあります。</p>}
               <DraftList matches={draft.plan.matches} nameOf={nameOf} />
               <div className="submit-bar button-row">
                 <button type="button" className="btn btn-plus" disabled={pending} onClick={save}>この対戦表を保存する<Icon name="arrow" /></button>
