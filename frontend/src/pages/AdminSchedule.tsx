@@ -7,7 +7,7 @@ import type { Match, MatchInput, ScheduleInput, Tournament } from '../../../shar
 import { api, errorMessage } from '../api';
 import { useTitle } from '../hooks';
 import { Dialog, Field, Icon, Name, Notice, useAction, useFeedback, TeamName, type ToastKind } from '../ui';
-import { CourtName, courtText } from './CourtName';
+import { CourtName } from './CourtName';
 import { useTournamentContext } from './context';
 
 /** 空欄は「自動」 */
@@ -42,7 +42,8 @@ export function AdminSchedule({ onEdit, onClose }: { onEdit: () => void; onClose
   const [start, setStart] = useState(toTimeValue(tournament.startMin));
   const [restart, setRestart] = useState(() => toTimeValue(defaultRestart(tournament, matches.filter((m) => !recorded(m)))));
   const [end, setEnd] = useState(toTimeValue(tournament.endMin));
-  const [courts, setCourts] = useState(String(tournament.courts));
+  const [unused, setUnused] = useState<string[]>([]); // 組み直しで使わないコート
+  const courts = tournament.courtNames.flatMap((n, i) => (unused.includes(n) ? [] : i + 1));
   const [matchMin, setMatchMin] = useState('');
   const [interval, setInterval] = useState('');
   const [games, setGames] = useState('');
@@ -65,17 +66,19 @@ export function AdminSchedule({ onEdit, onClose }: { onEdit: () => void; onClose
     const from = parseTime(resume ? restart : start);
     const to = parseTime(end);
     if (from === null || to === null) return;
+    if (!courts.length) { setDraft(null); setError('使うコートを1つ以上選んでください。'); return; }
     const keepBefore = resume ? from : null;
     const kept = matches.filter((m) => recorded(m) || (keepBefore !== null && m.startMin < keepBefore));
     // 終わった試合など、残す試合とは重ねず、その終了後から組む
     const begin = Math.max(from, ...kept.map((m) => m.startMin + m.durationMin));
     const result = createPlan({
-      entryIds: active.map((e) => e.id), history: kept, startMin: begin, endMin: to, courts: Number(courts),
+      entryIds: active.map((e) => e.id), history: kept, startMin: begin, endMin: to, courts: courts.length,
       matchMinutes: optional(matchMin), intervalMinutes: optional(interval), gamesPerTeam: optional(games), seed,
     });
     if (!result.ok) { setDraft(null); setError(begin > from ? `残す試合が${formatTime(begin)}まであります。${result.reason}` : result.reason); return; }
     setError(begin > from ? `残す試合が${formatTime(begin)}まであるため、${formatTime(begin)}から組みました。` : '');
-    setDraft({ plan: result.plan, kept, keepBefore, seed });
+    const planned = result.plan.matches.map((m) => ({ ...m, court: courts[m.court - 1]! }));
+    setDraft({ plan: { ...result.plan, matches: planned }, kept, keepBefore, seed });
   };
 
   const save = async () => {
@@ -92,7 +95,6 @@ export function AdminSchedule({ onEdit, onClose }: { onEdit: () => void; onClose
     const body: ScheduleInput = {
       startMin: draft.keepBefore === null ? parseTime(start)! : tournament.startMin,
       endMin: parseTime(end)!,
-      courts: Number(courts),
       matchMinutes: draft.plan.matchMinutes,
       intervalMinutes: draft.plan.intervalMinutes,
       matches: draft.plan.matches,
@@ -115,7 +117,7 @@ export function AdminSchedule({ onEdit, onClose }: { onEdit: () => void; onClose
     if (!ok) return;
     const { startMin, endMin, matchMinutes, intervalMinutes } = tournament;
     const body: ScheduleInput = {
-      startMin, endMin, courts: tournament.courts, matchMinutes, intervalMinutes,
+      startMin, endMin, matchMinutes, intervalMinutes,
       matches: [], keepBefore: null, keptMatchIds: matches.filter(recorded).map((m) => m.id),
     };
     await run(async () => {
@@ -166,11 +168,23 @@ export function AdminSchedule({ onEdit, onClose }: { onEdit: () => void; onClose
                 ? <Field label="組み直しの開始">{(p) => <input {...p} type="time" required value={restart} onChange={(e) => setRestart(e.target.value)} />}</Field>
                 : <Field label="開始時間">{(p) => <input {...p} type="time" required value={start} onChange={(e) => setStart(e.target.value)} />}</Field>}
               <Field label="終了時間">{(p) => <input {...p} type="time" required value={end} onChange={(e) => setEnd(e.target.value)} />}</Field>
-              <Field label="コート数" hint="名前は「管理」で決められます。">{(p) => <input {...p} type="number" inputMode="numeric" required min={1} max={10} value={courts} onChange={(e) => setCourts(e.target.value)} />}</Field>
               <Field label="試合時間（分）">{(p) => <input {...p} type="number" inputMode="numeric" min={3} max={120} placeholder="自動" value={matchMin} onChange={(e) => setMatchMin(e.target.value)} />}</Field>
               <Field label="インターバル（分）">{(p) => <input {...p} type="number" inputMode="numeric" min={0} max={120} placeholder="自動" value={interval} onChange={(e) => setInterval(e.target.value)} />}</Field>
               <Field label="1チームの試合数">{(p) => <input {...p} type="number" inputMode="numeric" min={1} max={30} placeholder="自動" value={games} onChange={(e) => setGames(e.target.value)} />}</Field>
             </div>
+            <fieldset className="chips">
+              <legend>使うコート（{courts.length}面）</legend>
+              {tournament.courtNames.map((n) => {
+                const use = !unused.includes(n);
+                return (
+                  <label key={n} className="chip">
+                    <input type="checkbox" checked={use} onChange={() => setUnused(use ? [...unused, n] : unused.filter((v) => v !== n))} />
+                    <span><Icon name={use ? 'check' : 'plus'} /><Name text={n} /></span>
+                  </label>
+                );
+              })}
+            </fieldset>
+            <p className="muted small">コートの追加・削除と名前の変更は、<Link to={`/t/${tournament.id}/manage`}>「管理」の画面</Link>でできます。</p>
             <p className="muted small">空欄の項目は、全コートをなるべく使い、3試合続けて出るチームがないように自動で決めます。1チームの試合数には1試合の差が出ることがあります。</p>
             {error && <Notice kind={draft ? 'warn' : 'error'}><p>{error}</p></Notice>}
             <div className="button-row">
@@ -336,7 +350,7 @@ function MatchDialog({ match, recorded, onClose }: { match: Match | null; record
             <Field label="試合時間（分）">{(p) => <input {...p} type="number" inputMode="numeric" required min={1} max={120} value={duration} onChange={(e) => setDuration(e.target.value)} />}</Field>
             <Field label="コート">{(p) => (
               <select {...p} value={court} onChange={(e) => setCourt(e.target.value)}>
-                {Array.from({ length: 10 }, (_, i) => <option key={i} value={i + 1}>{courtText(tournament.courtNames, i + 1)}</option>)}
+                {tournament.courtNames.map((n, i) => <option key={n} value={i + 1}>{n}</option>)}
               </select>
             )}</Field>
           </div>

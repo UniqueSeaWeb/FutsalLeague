@@ -4,14 +4,14 @@ import { isValidDate } from '../../shared/date';
 import type { MatchInput, TournamentStatus } from '../../shared/types';
 import { login, logout, requireAdmin } from './auth';
 import { type AppEnv, bool, fail, id, int, isUniqueError, readBody, text } from './http';
-import { bump, refreshChampion } from './store';
+import { bump, loadCourtNames, refreshChampion } from './store';
 
 const MAX_ENTRIES = 30;
 const MAX_MATCHES = 500;
 const MAX_COURTS = 10;
 const DAY = 24 * 60;
 /** 新しい大会の、対戦表を組むときの初期値 */
-const DEFAULTS = { startMin: 19 * 60 + 15, endMin: 21 * 60 + 45, courts: 3 };
+const DEFAULTS = { startMin: 19 * 60 + 15, endMin: 21 * 60 + 45 };
 
 export const admin = new Hono<AppEnv>();
 
@@ -48,11 +48,11 @@ function teamNames(value: unknown): string[] {
   return names;
 }
 
-/** コート1から順の名前。空欄は番号で示すので、空文字のまま残す */
 function courtNames(value: unknown): string[] {
-  if (!Array.isArray(value) || value.length > MAX_COURTS) throw fail(400, 'コート名の形式が正しくありません。');
-  const names = value.map((v) => (typeof v === 'string' && !v.trim() ? '' : text(v, 'コート名', 12)));
-  const duplicate = names.find((n, i) => n && names.indexOf(n) !== i);
+  if (!Array.isArray(value)) throw fail(400, 'コートの形式が正しくありません。');
+  if (value.length < 1 || value.length > MAX_COURTS) throw fail(400, `コートは1〜${MAX_COURTS}面にしてください。`);
+  const names = value.map((v) => text(v, 'コート名', 12));
+  const duplicate = names.find((n, i) => names.indexOf(n) !== i);
   if (duplicate) throw fail(400, `「${duplicate}」が重複しています。`);
   return names;
 }
@@ -75,6 +75,9 @@ admin.get('/past-teams', async (c) => {
   return c.json(results);
 });
 
+/** 新しい大会のコートの初期値。最後に作った大会と同じ会場とみなす */
+admin.get('/default-courts', async (c) => c.json(await loadCourtNames(c.env.DB, null)));
+
 admin.post('/tournaments', async (c) => {
   const body = await readBody(c);
   const tid = crypto.randomUUID();
@@ -82,11 +85,11 @@ admin.post('/tournaments', async (c) => {
   const date = heldOn(body.heldOn);
   const names = teamNames(body.teams);
   const db = c.env.DB;
-  // コート名は、前に作った大会と同じ会場とみなして引き継ぐ
+  const courts = body.courts === undefined ? (await loadCourtNames(db, null))! : courtNames(body.courts);
   const create = db.prepare(
     `INSERT INTO tournaments (id, name, held_on, start_min, end_min, courts, court_names)
-     VALUES (?, ?, ?, ?, ?, ?, COALESCE((SELECT court_names FROM tournaments ORDER BY created_at DESC, rowid DESC LIMIT 1), '[]'))`,
-  ).bind(tid, name, date, DEFAULTS.startMin, DEFAULTS.endMin, DEFAULTS.courts);
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+  ).bind(tid, name, date, DEFAULTS.startMin, DEFAULTS.endMin, courts.length, JSON.stringify(courts));
   await db.batch(names.length ? [create, insertEntries(db, tid, names)] : [create]);
   return c.json({ id: tid }, 201);
 });
@@ -96,17 +99,40 @@ admin.patch('/tournaments/:id', async (c) => {
   const body = await readBody(c);
   const name = body.name === undefined ? null : text(body.name, '大会名', 50);
   const date = body.heldOn === undefined ? null : heldOn(body.heldOn);
-  const courts = body.courtNames === undefined ? null : JSON.stringify(courtNames(body.courtNames));
   const status = body.status ?? null;
   if (status !== null && !['preparing', 'active', 'finished'].includes(status as string)) {
     throw fail(400, '大会の状態が正しくありません。');
   }
   const { meta } = await c.env.DB.prepare(
     `UPDATE tournaments SET name = COALESCE(?, name), held_on = COALESCE(?, held_on),
-       court_names = COALESCE(?, court_names), status = COALESCE(?, status), revision = revision + 1 WHERE id = ?`,
-  ).bind(name, date, courts, status, tid).run();
+       status = COALESCE(?, status), revision = revision + 1 WHERE id = ?`,
+  ).bind(name, date, status, tid).run();
   if (!meta.changes) throw fail(404, '大会が見つかりません。');
   await refreshChampion(c.env.DB, tid);
+  return c.json({ ok: true });
+});
+
+/** コートの追加・削除・名前の変更。番号が変わるコートの試合は、同じコートに付け替える */
+admin.put('/tournaments/:id/courts', async (c) => {
+  const tid = c.req.param('id');
+  const { courts } = await readBody(c);
+  const names = courtNames(Array.isArray(courts) ? courts.map((v: { name?: unknown } | null) => v?.name) : courts);
+  const db = c.env.DB;
+  const current = await loadCourtNames(db, tid);
+  if (!current) throw fail(404, '大会が見つかりません。');
+  const from = (courts as { from?: unknown }[]).map((v) => v.from ?? null);
+  const kept = from.filter((v) => v !== null);
+  if (new Set(kept).size !== kept.length || !kept.every((v) => current.includes(v as string))) {
+    throw fail(409, 'コートが変更されています。画面を更新して、もう一度お試しください。');
+  }
+  const { results } = await db.prepare('SELECT DISTINCT court FROM matches WHERE tournament_id = ?').bind(tid).all<{ court: number }>();
+  const removed = results.map((r) => current[r.court - 1]!).find((n) => !kept.includes(n));
+  if (removed) throw fail(409, `「${removed}」を使う試合があるため、削除できません。`);
+  const moves = current.map((n) => from.indexOf(n) + 1);
+  await db.batch([
+    db.prepare('UPDATE matches SET court = json_extract(?2, \'$[\' || (court - 1) || \']\') WHERE tournament_id = ?1').bind(tid, JSON.stringify(moves)),
+    db.prepare('UPDATE tournaments SET courts = ?, court_names = ?, revision = revision + 1 WHERE id = ?').bind(names.length, JSON.stringify(names), tid),
+  ]);
   return c.json({ ok: true });
 });
 
@@ -211,7 +237,10 @@ function matchInput(value: unknown): MatchInput {
   return match;
 }
 
-async function assertEntries(db: D1Database, tid: string, matches: MatchInput[]) {
+/** 参加チームとコートが、この大会のものか確かめる */
+async function assertMatches(db: D1Database, tid: string, matches: MatchInput[]) {
+  const courts = (await loadCourtNames(db, tid))?.length ?? 0;
+  if (matches.some((m) => m.court > courts)) throw fail(409, 'コートが変更されています。画面を更新して、もう一度お試しください。');
   const { results } = await db.prepare('SELECT id FROM entries WHERE tournament_id = ?').bind(tid).all<{ id: string }>();
   const ids = new Set(results.map((r) => r.id));
   if (!matches.every((m) => ids.has(m.homeEntryId) && ids.has(m.awayEntryId))) {
@@ -233,7 +262,6 @@ admin.put('/tournaments/:id/schedule', async (c) => {
   const startMin = int(body.startMin, '開始時間', 0, DAY - 1);
   const endMin = int(body.endMin, '終了時間', 1, DAY - 1);
   if (endMin <= startMin) throw fail(400, '終了時間は開始時間より後にしてください。');
-  const courts = int(body.courts, 'コート数', 1, MAX_COURTS);
   const matchMinutes = int(body.matchMinutes, '試合時間', 1, 120);
   const intervalMinutes = int(body.intervalMinutes, 'インターバル', 0, 120);
   if (!Array.isArray(body.matches) || body.matches.length > MAX_MATCHES) throw fail(400, '試合の形式が正しくありません。');
@@ -243,7 +271,7 @@ admin.put('/tournaments/:id/schedule', async (c) => {
   const keepBefore = body.keepBefore == null ? null : int(body.keepBefore, '組み直す時刻', 0, DAY - 1);
 
   const db = c.env.DB;
-  await assertEntries(db, tid, matches);
+  await assertMatches(db, tid, matches);
   const { results: current } = await db.prepare(
     `SELECT id, start_min AS startMin, start_min + duration_min AS endMin,
             (finished = 1 OR EXISTS (SELECT 1 FROM goals g WHERE g.match_id = m.id)) AS recorded
@@ -260,9 +288,9 @@ admin.put('/tournaments/:id/schedule', async (c) => {
 
   const [updated] = await db.batch([
     db.prepare(
-      `UPDATE tournaments SET start_min = ?, end_min = ?, courts = ?, match_minutes = ?, interval_minutes = ?,
+      `UPDATE tournaments SET start_min = ?, end_min = ?, match_minutes = ?, interval_minutes = ?,
        revision = revision + 1 WHERE id = ?`,
-    ).bind(startMin, endMin, courts, matchMinutes, intervalMinutes, tid),
+    ).bind(startMin, endMin, matchMinutes, intervalMinutes, tid),
     db.prepare(
       `DELETE FROM matches WHERE tournament_id = ? AND finished = 0 AND start_min >= ?
        AND NOT EXISTS (SELECT 1 FROM goals WHERE match_id = matches.id)`,
@@ -294,7 +322,7 @@ admin.post('/tournaments/:id/matches', async (c) => {
   const tid = c.req.param('id');
   const match = matchInput(await readBody(c));
   const db = c.env.DB;
-  await assertEntries(db, tid, [match]);
+  await assertMatches(db, tid, [match]);
   await db.batch([insertMatches(db, tid, [match]), bump(db, tid)]);
   return c.json({ ok: true }, 201);
 });
@@ -311,7 +339,7 @@ admin.patch('/matches/:id', async (c) => {
   const m = matchInput(await readBody(c));
   const db = c.env.DB;
   const tid = await matchTournament(db, mid);
-  await assertEntries(db, tid, [m]);
+  await assertMatches(db, tid, [m]);
   // 記録のある試合は、時間とコートは直せるが対戦チームは変えられない
   const [updated] = await db.batch([
     db.prepare(

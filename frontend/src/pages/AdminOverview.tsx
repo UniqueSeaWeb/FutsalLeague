@@ -1,10 +1,12 @@
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
+import type { CourtInput } from '../../../shared/types';
 import { api } from '../api';
 import { useTitle } from '../hooks';
 import { DateField, Dialog, Field, Icon, useAction, useFeedback } from '../ui';
 import { pickedTeams, TeamPicker, type Picked } from './AdminNew';
 import { useTournamentContext } from './context';
+import { CourtFields, duplicateCourt } from './Courts';
 import { STEPS, useChangeStatus } from './FinishPrompt';
 
 export function AdminOverview() {
@@ -68,7 +70,8 @@ export function AdminOverview() {
         </form>
       </section>
 
-      <CourtNames />
+      {/* 保存したあとやほかの人が変えたときは、最新のコートで入力を作り直す */}
+      <CourtSettings key={tournament.courtNames.join('\n')} />
 
       <section className="stack-tight card" aria-labelledby="delete">
         <h2 id="delete">大会の削除</h2>
@@ -78,35 +81,33 @@ export function AdminOverview() {
   );
 }
 
-const COURT_EXAMPLES = ['例：クラブハウス側', '例：真ん中', '例：クラブハウス逆側'];
-
-function CourtNames() {
-  const { detail, refresh } = useTournamentContext();
-  const { tournament, matches } = detail;
+function CourtSettings() {
+  const { detail: { tournament, matches }, refresh } = useTournamentContext();
   const { run, pending } = useAction();
-  const count = Math.max(tournament.courts, ...matches.map((m) => m.court));
-  // コート数を減らしても、使わなくなったコートの名前は残しておく
-  const [names, setNames] = useState(() => Array.from({ length: Math.max(count, tournament.courtNames.length) }, (_, i) => tournament.courtNames[i] ?? ''));
+  const { toast } = useFeedback();
+  const saved = tournament.courtNames;
+  const [courts, setCourts] = useState<CourtInput[]>(() => saved.map((name) => ({ name, from: name })));
   const form = useRef<HTMLFormElement>(null);
-  const trimmed = names.map((n) => n.trim());
-  const duplicate = trimmed.findIndex((n, i) => n && trimmed.indexOf(n) !== i);
-  const changed = trimmed.some((n, i) => n !== (tournament.courtNames[i] ?? ''));
+  const changed = courts.length !== saved.length || courts.some((c, i) => c.name.trim() !== saved[i]);
 
   return (
     <section className="stack-tight card" aria-labelledby="courts">
-      <h2 id="courts">コート名</h2>
-      <p className="muted small">対戦表などに表示します。空欄のコートは「コート1」のように番号で表示します。</p>
-      <form ref={form} className="form-grid form-grid-courts" onSubmit={(e) => {
+      <div className="section-head">
+        <h2 id="courts">コート</h2>
+        <p className="muted"><span className="num">{courts.length}</span>面</p>
+      </div>
+      <form ref={form} className="stack-tight" onSubmit={(e) => {
         e.preventDefault();
+        const duplicate = duplicateCourt(courts);
         if (duplicate >= 0) { form.current?.querySelectorAll('input')[duplicate]?.focus(); return; }
-        void run(async () => { await api('PATCH', `/admin/tournaments/${tournament.id}`, { courtNames: trimmed }, { retry: true }); await refresh(); }, 'コート名を保存しました');
+        void run(async () => { await api('PUT', `/admin/tournaments/${tournament.id}/courts`, { courts }); await refresh(); }, 'コートを保存しました');
       }}>
-        {names.slice(0, count).map((name, i) => (
-          <Field key={i} label={`コート${i + 1}`} {...(duplicate === i && { error: 'ほかのコートと同じ名前です。' })}>
-            {(p) => <input {...p} type="text" maxLength={12} autoComplete="off" placeholder={COURT_EXAMPLES[i]} value={name} onChange={(e) => setNames(names.map((n, j) => (j === i ? e.target.value : n)))} />}
-          </Field>
-        ))}
-        <button type="submit" className="btn" disabled={pending || !changed}>コート名を保存する</button>
+        <CourtFields courts={courts} onChange={setCourts} onRemove={({ from }) => {
+          const used = from === null ? 0 : matches.filter((m) => saved[m.court - 1] === from).length;
+          if (used) toast(`「${from}」を使う試合が${used}試合あるため、削除できません。先に対戦表で、ほかのコートに変えてください。`, 'warn');
+          return !used;
+        }} />
+        <p><button type="submit" className="btn" disabled={pending || !changed}>コートを保存する</button></p>
       </form>
     </section>
   );

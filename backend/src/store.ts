@@ -13,6 +13,24 @@ interface MatchRow {
 }
 interface GoalRow { id: string; match_id: string; entry_id: string; member_id: string | null; own_goal: number }
 
+const DEFAULT_COURTS = 3;
+/** コート名の一覧。名前を決めていないコートは番号で補い、試合で使っているコートは必ず含める */
+const toCourtNames = (courts: number, names: string, used: number) => {
+  const saved = JSON.parse(names) as string[];
+  const count = Math.max(courts, used, saved.findLastIndex(Boolean) + 1);
+  return Array.from({ length: count }, (_, i) => saved[i] || `コート${i + 1}`);
+};
+
+/** コート名の一覧。大会を指定しないときは、次の大会の初期値として、最後に作った大会のもの */
+export async function loadCourtNames(db: D1Database, tournamentId: string | null): Promise<string[] | null> {
+  const row = await db.prepare(
+    `SELECT courts, court_names, (SELECT COALESCE(MAX(court), 0) FROM matches WHERE tournament_id = t.id) AS used
+     FROM tournaments t WHERE ?1 IS NULL OR id = ?1 ORDER BY created_at DESC, rowid DESC LIMIT 1`,
+  ).bind(tournamentId).first<{ courts: number; court_names: string; used: number }>();
+  if (row) return toCourtNames(row.courts, row.court_names, row.used);
+  return tournamentId ? null : toCourtNames(DEFAULT_COURTS, '[]', 0);
+}
+
 export async function loadDetail(db: D1Database, id: string): Promise<TournamentDetail | null> {
   const [t, entries, members, matches, goals] = (await db.batch([
     db.prepare('SELECT * FROM tournaments WHERE id = ?').bind(id),
@@ -37,7 +55,8 @@ export async function loadDetail(db: D1Database, id: string): Promise<Tournament
   return {
     tournament: {
       id: row.id, name: row.name, heldOn: row.held_on, status: row.status, startMin: row.start_min,
-      endMin: row.end_min, courts: row.courts, courtNames: JSON.parse(row.court_names) as string[], matchMinutes: row.match_minutes,
+      endMin: row.end_min, courtNames: toCourtNames(row.courts, row.court_names, Math.max(0, ...matches.results.map((m) => m.court))),
+      matchMinutes: row.match_minutes,
       intervalMinutes: row.interval_minutes, revision: row.revision,
     },
     entries: entries.results.map((e) => ({ id: e.id, name: e.name, withdrawn: e.withdrawn === 1 })),

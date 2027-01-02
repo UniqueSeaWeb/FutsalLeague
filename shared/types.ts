@@ -13,8 +13,7 @@ export interface Tournament {
   /** 以下は対戦表の設定。時刻は 0:00 からの経過分 */
   startMin: number;
   endMin: number;
-  courts: number;
-  /** コート1から順の名前。空文字か要素がないコートは、番号で「コート1」と示す */
+  /** 試合のコート番号1から順の名前。件数がコート数になる */
   courtNames: string[];
   matchMinutes: number;
   intervalMinutes: number;
@@ -83,10 +82,12 @@ export interface MatchInput {
   awayEntryId: string;
 }
 
+/** コートの変更。from は変更前の名前で、追加したコートは null */
+export interface CourtInput { name: string; from: string | null }
+
 export interface ScheduleInput {
   startMin: number;
   endMin: number;
-  courts: number;
   matchMinutes: number;
   intervalMinutes: number;
   matches: MatchInput[];

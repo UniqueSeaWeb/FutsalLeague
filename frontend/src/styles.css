@@ -270,14 +270,17 @@ progress::-moz-progress-bar { border-radius: 4px; background: linear-gradient(90
 .form-grid .btn { justify-self: start; }
 /* 狭い画面で最後に1つ余る欄は、横いっぱいに広げる（コート名が切れないように） */
 @media (max-width: 639px) { .form-grid-3 > :last-child:nth-child(odd) { grid-column: 1 / -1; } }
-.form-grid-courts > .btn { grid-column: 1 / -1; }
 .form-grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.court-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.court-list li { display: flex; align-items: start; gap: 8px; }
+.court-list .field { flex: 1; }
+.court-list .btn-icon { position: relative; top: 4px; margin-top: 32px; } /* 見出しの分を下げて、入力欄と高さをそろえる */
 .inline-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
 .inline-form .buttons { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
 .inline-form .btn { min-height: 56px; border-radius: 32px; }
 @media (min-width: 640px) {
   .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  :is(.form-grid-3, .form-grid-courts) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  :is(.form-grid-3, .court-list) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .inline-form { grid-template-columns: minmax(0, 1fr) auto; }
   .inline-form > .btn, .inline-form .buttons { margin-top: 32px; }
   /* 広い画面では、入力欄とボタンを使いやすい幅に抑える */
@@ -424,7 +427,7 @@ body:has(dialog:modal) .toast button { display: none; }
 .timeline :is(h2, h3) { padding: 0 0 8px; font-size: 24px; line-height: 24px; }
 .until { font-size: 16px; color: var(--ink-soft); }
 .match-card { display: grid; grid-template-columns: minmax(0, 1fr) 56px minmax(0, 1fr); align-items: center; align-content: start; gap: 0 8px; height: 100%; padding: 0 8px 16px; overflow: hidden; border: 1px solid var(--teal); border-radius: 16px; background: #fff; color: inherit; text-decoration: none; }
-@media (hover: hover) { .match-card:hover { background: var(--floor-pale); } }
+@media (hover: hover) { .match-card:hover { background: var(--floor-pale); } .match-card:not(.is-live, .is-late):hover .match-go { color: var(--teal-dark); } }
 .match-card.is-mine { background: var(--accent-pale); }
 @media (hover: hover) { .match-card.is-mine:hover { background: var(--accent-soft); } }
 .match-card:active { background: var(--floor-pale); }

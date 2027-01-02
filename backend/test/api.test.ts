@@ -38,7 +38,7 @@ async function makeSchedule(id: string) {
   const r = createPlan({ entryIds: d.entries.map((e) => e.id), startMin: 540, endMin: 720, courts: 2 });
   if (!r.ok) throw new Error(r.reason);
   const { matchMinutes, intervalMinutes, matches } = r.plan;
-  return { startMin: 540, endMin: 720, courts: 2, matchMinutes, intervalMinutes, matches, keptMatchIds: [] as string[], keepBefore: null as number | null };
+  return { startMin: 540, endMin: 720, matchMinutes, intervalMinutes, matches, keptMatchIds: [] as string[], keepBefore: null as number | null };
 }
 
 beforeAll(async () => {
@@ -56,10 +56,10 @@ beforeEach(async () => {
 });
 
 describe('大会の作成', () => {
-  it('開催日は空でもよく、あとから設定・解除できる。時間とコート数の初期値が入る', async () => {
+  it('開催日は空でもよく、あとから設定・解除できる。時間とコートの初期値が入る', async () => {
     const { status, body } = await adm<{ id: string }>('POST', '/admin/tournaments', { name: '未定', heldOn: '', teams: [] });
     expect(status).toBe(201);
-    expect((await detail(body.id)).tournament).toMatchObject({ heldOn: '', startMin: 1155, endMin: 1305, courts: 3 });
+    expect((await detail(body.id)).tournament).toMatchObject({ heldOn: '', startMin: 1155, endMin: 1305, courtNames: ['コート1', 'コート2', 'コート3'] });
     await adm('PATCH', `/admin/tournaments/${body.id}`, { heldOn: '2026-07-31' });
     expect((await detail(body.id)).tournament.heldOn).toBe('2026-07-31');
     await adm('PATCH', `/admin/tournaments/${body.id}`, { status: 'active' });
@@ -70,27 +70,64 @@ describe('大会の作成', () => {
   });
 });
 
-describe('コート名', () => {
-  it('大会ごとに決められ、空欄は残し、次に作る大会へ引き継ぐ', async () => {
-    const id = await setup();
-    const names = ['クラブハウス側', '', 'クラブハウス逆側'];
-    expect((await adm('PATCH', `/admin/tournaments/${id}`, { courtNames: [' クラブハウス側 ', ' ', 'クラブハウス逆側'] })).status).toBe(200);
-    expect((await detail(id)).tournament.courtNames).toEqual(names);
-    // ほかの項目の変更や対戦表の保存では消えない
-    await adm('PATCH', `/admin/tournaments/${id}`, { name: '改名' });
-    await adm('PUT', `/admin/tournaments/${id}/schedule`, await makeSchedule(id));
-    expect((await detail(id)).tournament).toMatchObject({ name: '改名', courts: 2, courtNames: names });
-    const next = await setup();
-    expect((await detail(next)).tournament.courtNames).toEqual(names);
-    await adm('PATCH', `/admin/tournaments/${next}`, { courtNames: [] });
-    expect((await detail(id)).tournament.courtNames).toEqual(names);
-  });
-  it('重複、長すぎる名前、管理者以外の変更は受け付けない', async () => {
-    const id = await setup();
-    for (const courtNames of [['A', 'A'], ['あ'.repeat(13)], [1], 'A', Array(11).fill('')]) {
-      expect((await adm('PATCH', `/admin/tournaments/${id}`, { courtNames })).status).toBe(400);
+describe('コート', () => {
+  const put = (id: string, courts: unknown) => adm('PUT', `/admin/tournaments/${id}/courts`, { courts });
+  const same = (...names: string[]) => names.map((name) => ({ name, from: name }));
+
+  it('大会の作成時に決められ、次に作る大会の初期値になる', async () => {
+    const create = (courts?: unknown) => adm<{ id: string }>('POST', '/admin/tournaments', { name: 'コート', heldOn: '', teams: [], courts });
+    const id = (await create([' 体育館 ', '中庭'])).body.id;
+    expect((await detail(id)).tournament.courtNames).toEqual(['体育館', '中庭']);
+    expect((await adm('GET', '/admin/default-courts')).body).toEqual(['体育館', '中庭']);
+    expect((await detail((await create()).body.id)).tournament.courtNames).toEqual(['体育館', '中庭']);
+    for (const courts of [[], [''], ['A', 'A'], ['あ'.repeat(13)], 'A', Array.from({ length: 11 }, (_, i) => `${i}`)]) {
+      expect((await create(courts)).status).toBe(400);
     }
-    expect((await call('PATCH', `/admin/tournaments/${id}`, { courtNames: ['A'] })).status).toBe(401);
+    await put(id, [...same('体育館', '中庭'), { name: '校庭', from: null }]);
+    expect((await detail(id)).tournament.courtNames).toEqual(['体育館', '中庭', '校庭']);
+  });
+
+  it('名前の変更・追加・削除をしても、試合は同じコートのまま残る', async () => {
+    const id = await setup();
+    await put(id, [{ name: 'A', from: null }, { name: 'B', from: null }]);
+    const [a, b] = ['A', 'B'];
+    await adm('PUT', `/admin/tournaments/${id}/schedule`, await makeSchedule(id));
+    const courtsOf = async () => {
+      const d = await detail(id);
+      return d.matches.map((m) => `${m.id} ${d.tournament.courtNames[m.court - 1]}`).sort();
+    };
+    const before = await courtsOf();
+    // 前に1面増やし、並びを入れ替える
+    expect((await put(id, [{ name: '新', from: null }, ...same(b, a)])).status).toBe(200);
+    expect((await detail(id)).tournament.courtNames).toEqual(['新', b, a]);
+    expect(await courtsOf()).toEqual(before);
+    // 使っていないコートは消せて、番号が詰まっても試合は動かない
+    expect((await put(id, same(b, a))).status).toBe(200);
+    expect(await courtsOf()).toEqual(before);
+    expect((await put(id, [{ name: '改名', from: b }, ...same(a)])).status).toBe(200);
+    expect(await courtsOf()).toEqual(before.map((v) => v.replace(` ${b}`, ' 改名')));
+    // 試合があるコートは消せない
+    expect((await put(id, same(a))).status).toBe(409);
+    expect(await courtsOf()).toHaveLength(before.length);
+  });
+
+  it('古い内容、重複、ない大会、管理者以外の変更は受け付けない', async () => {
+    const id = await setup();
+    const [a] = (await detail(id)).tournament.courtNames as [string];
+    expect((await put(id, [{ name: 'X', from: 'ないコート' }])).status).toBe(409);
+    expect((await put(id, [{ name: 'X', from: a }, { name: 'Y', from: a }])).status).toBe(409);
+    for (const courts of [[], same('A', 'A'), [null], 'A', undefined]) expect((await put(id, courts)).status).toBe(400);
+    expect((await put(crypto.randomUUID(), [{ name: 'X', from: null }])).status).toBe(404);
+    expect((await call('PUT', `/admin/tournaments/${id}/courts`, { courts: same(a) })).status).toBe(401);
+  });
+
+  it('ないコートには試合を入れられない', async () => {
+    const id = await setup();
+    const { entries, tournament } = await detail(id);
+    const match = { startMin: 540, durationMin: 10, homeEntryId: entries[0]!.id, awayEntryId: entries[1]!.id };
+    const count = tournament.courtNames.length;
+    expect((await adm('POST', `/admin/tournaments/${id}/matches`, { ...match, court: count })).status).toBe(201);
+    expect((await adm('POST', `/admin/tournaments/${id}/matches`, { ...match, court: count + 1 })).status).toBe(409);
   });
 });
 
@@ -244,7 +281,7 @@ describe('大会の進行', () => {
     expect(d.matches.map((x) => x.id)).toEqual([m.id]);
     // 記録のある試合は時間だけ直せる
     const { id: _id, finished: _f, ...input } = m;
-    expect((await adm('PATCH', `/admin/matches/${m.id}`, { ...input, court: 3 })).status).toBe(200);
+    expect((await adm('PATCH', `/admin/matches/${m.id}`, { ...input, court: 2 })).status).toBe(200);
     expect((await adm('PATCH', `/admin/matches/${m.id}`, { ...input, homeEntryId: m.awayEntryId, awayEntryId: m.homeEntryId })).status).toBe(409);
   });
 
