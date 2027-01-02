@@ -109,7 +109,7 @@ function TournamentView({ id }: { id: string }) {
 
 /** 対戦表の1試合 */
 function MatchCard({ match, now }: { match: Match; now: Date }) {
-  const { detail, nameOf, mine } = useTournamentContext();
+  const { detail, nameOf, mine, canEditScores } = useTournamentContext();
   const score = scoreOf(match, detail.goals);
   const started = match.finished || score.home + score.away > 0;
   const { heldOn, status } = detail.tournament;
@@ -124,7 +124,11 @@ function MatchCard({ match, now }: { match: Match; now: Date }) {
       className={`match-card${isMine ? ' is-mine' : ''}${late ? ' is-late' : started && !match.finished ? ' is-live' : ''}`}
       to={`/t/${detail.tournament.id}/matches/${match.id}`}
     >
-      <span className="match-court"><CourtName court={match.court} />{isMine && <span className="sr-only">マイチームの試合</span>}</span>
+      <span className="match-court">
+        <span className="match-place"><CourtName court={match.court} /></span>
+        {isMine && <span className="sr-only">マイチームの試合</span>}
+        <span className="match-go">{canEditScores && status !== 'preparing' && !match.finished ? '得点を入力' : '詳細'}<Icon name="next" /></span>
+      </span>
       {side(match.homeEntryId, score.home, score.away)}
       <span className="score">
         {started
@@ -149,7 +153,7 @@ export function MatchesPage() {
 }
 
 function MatchList({ onEdit }: { onEdit: () => void }) {
-  const { detail, isAdmin, canEditScores, mine, onlyMine, setOnlyMine } = useTournamentContext();
+  const { detail, isAdmin, mine, onlyMine, setOnlyMine } = useTournamentContext();
   const { tournament, matches } = detail;
   const now = useNow();
   useTitle(`対戦表 - ${tournament.name}`);
@@ -203,7 +207,6 @@ function MatchList({ onEdit }: { onEdit: () => void }) {
           <label><input type="radio" name="scope" checked={onlyMine} onChange={() => setOnlyMine(true)} /><span>マイチームだけ</span></label>
         </fieldset>
       )}
-      {canEditScores && tournament.status === 'active' && shown.length > 0 && <p className="muted">試合を押すと、得点を入力できます。</p>}
       {shown.length === 0 && <p>このチームの試合はまだありません。</p>}
       {split ? (
         <>

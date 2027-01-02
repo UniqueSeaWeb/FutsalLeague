@@ -215,9 +215,9 @@ progress::-moz-progress-bar { border-radius: 4px; background: var(--teal); }
 .btn-icon:disabled { background: none; color: var(--on-disabled); cursor: not-allowed; }
 .button-row { display: flex; flex-wrap: wrap; gap: 8px; }
 @media (prefers-reduced-motion: no-preference) {
-  .btn, .account { transition: scale .12s, background-color .12s; }
-  :is(.match-card, .row-link, .team-card, .next-match, .unconfirmed a, .tabs a, .btn-icon):active { opacity: .6; }
-  :is(.btn, .account):active:not(:disabled) { scale: .97; }
+  .btn, .account, .match-card { transition: scale .12s, background-color .12s; }
+  :is(.row-link, .team-card, .next-match, .unconfirmed a, .tabs a, .btn-icon):active { opacity: .6; }
+  :is(.btn, .account, .match-card):active:not(:disabled) { scale: .97; }
 }
 
 /* 列は minmax(0, 1fr) にする。省くと、iPhoneの日付・時刻欄の固有の幅で列が画面より広がる */
@@ -414,20 +414,26 @@ body:has(dialog:modal) .toast button { display: none; }
 @media (min-width: 640px) { .confirm-prompt .btn { max-width: 400px; } .my-team { padding: 24px; } .my-team-empty { grid-template-columns: minmax(0, 1fr) auto; align-items: center; } .segment { max-width: 400px; } }
 
 /* ---- 対戦表 ---- */
-/* 壁に貼り出す時間割の形。1コートを1行にし、得点の位置を縦にそろえる */
+/* 時刻ごとに試合を並べる。1試合ずつ緑の枠で囲み、右上に押した先を書いて、押せることを示す */
 .timeline { display: grid; grid-template-columns: minmax(0, 1fr); }
 .timeline > li { display: grid; grid-template-columns: minmax(0, 1fr); }
-.timeline:not(.timeline-compact) { overflow: hidden; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
-.timeline :is(h2, h3) { padding: 8px 16px; background: var(--gym); font-size: 24px; line-height: 24px; }
+.timeline:not(.timeline-compact) { gap: 24px; }
+.timeline:not(.timeline-compact) ul { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr); }
+.timeline :is(h2, h3) { padding: 0 0 8px; font-size: 24px; line-height: 24px; }
 .until { font-size: 16px; color: var(--ink-soft); }
-.match-card { display: grid; grid-template-columns: minmax(0, 1fr) 56px minmax(0, 1fr); align-items: center; align-content: start; gap: 0 8px; height: 100%; padding: 0 8px 8px; color: inherit; text-decoration: none; }
-.timeline li > .match-card { box-shadow: 0 -1px var(--line); }
-@media (hover: hover) { .match-card:hover { background: var(--gym); } }
+.match-card { display: grid; grid-template-columns: minmax(0, 1fr) 56px minmax(0, 1fr); align-items: center; align-content: start; gap: 0 8px; height: 100%; padding: 0 8px 16px; overflow: hidden; border: 1px solid var(--teal); border-radius: 16px; background: #fff; color: inherit; text-decoration: none; }
+@media (hover: hover) { .match-card:hover { background: var(--floor-pale); } }
 .match-card.is-mine { background: var(--accent-pale); }
 @media (hover: hover) { .match-card.is-mine:hover { background: var(--accent-soft); } }
+.match-card:active { background: var(--floor-pale); }
+.match-card.is-mine:active { background: var(--accent-soft); }
 /* チーム名の幅を残すため、コートは上の行に置く */
-.match-court { grid-column: 1 / -1; min-width: 0; margin-inline: -8px; padding: 4px 16px; color: var(--ink-soft); font-size: 14px; line-height: 24px; }
+.match-court { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; min-width: 0; margin-inline: -8px; padding: 8px 8px 8px 16px; color: var(--ink-soft); font-size: 14px; line-height: 24px; }
+.match-place { flex: 1; min-width: 0; }
+.match-go { display: flex; align-items: center; color: var(--teal); font-weight: 700; white-space: nowrap; }
+.is-mine .match-go { color: var(--teal-dark); }
 :is(.is-live, .is-late) .match-court { margin-bottom: 8px; }
+:is(.is-live, .is-late) .match-go { color: inherit; }
 /* 上の行の色で、いまの状態を示す（文字でも添える） */
 .is-live .match-court { background: var(--floor); color: #fff; }
 .is-late .match-court { background: var(--danger-pale); color: var(--danger); }
@@ -445,10 +451,8 @@ body:has(dialog:modal) .toast button { display: none; }
 .is-late .match-state { color: var(--danger); font-weight: 700; }
 @media (min-width: 960px) {
   .timeline:not(.timeline-compact) > li { grid-template-columns: 112px minmax(0, 1fr); }
-  .timeline:not(.timeline-compact) > li + li { border-top: 1px solid var(--line); }
   .timeline :is(h2, h3) { display: grid; align-content: center; padding-right: 8px; }
-  .timeline:not(.timeline-compact) ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(296px, 1fr)); }
-  .timeline li > .match-card { box-shadow: -1px 0 var(--line), 0 -1px var(--line); }
+  .timeline:not(.timeline-compact) ul { grid-template-columns: repeat(auto-fill, minmax(296px, 1fr)); }
 }
 .timeline-compact { gap: 16px; }
 .timeline-compact > li { grid-template-columns: 64px minmax(0, 1fr); gap: 0; }
