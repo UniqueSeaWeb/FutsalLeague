@@ -185,7 +185,7 @@ export function AdminSchedule({ onEdit, onClose }: { onEdit: () => void; onClose
               })}
             </fieldset>
             <p className="muted small">コートの追加・削除と名前の変更は、<Link to={`/t/${tournament.id}/manage`}>「管理」の画面</Link>でできます。</p>
-            <p className="muted small">空欄の項目は、全コートをなるべく使い、3試合続けて出るチームがないように自動で決めます。1チームの試合数には1試合の差が出ることがあります。</p>
+            <p className="muted small">空欄の項目は、終了時間まで全コートをなるべく使い、3試合続けて出るチームがないように自動で決めます。1チームの試合数には1試合の差が出ることがあり、時間が余るときは同じ相手ともう一度対戦します。</p>
             {error && <Notice kind={draft ? 'warn' : 'error'}><p>{error}</p></Notice>}
             <div className="button-row">
               <button type="submit" className={draft ? 'btn' : 'btn btn-primary'}><Icon name="shuffle" />対戦表を組む</button>

@@ -35,7 +35,7 @@ async function setup(teams = ['営企', '情シス', 'ブラ戦', '地リレ']) 
 }
 async function makeSchedule(id: string) {
   const d = await detail(id);
-  const r = createPlan({ entryIds: d.entries.map((e) => e.id), startMin: 540, endMin: 720, courts: 2 });
+  const r = createPlan({ entryIds: d.entries.map((e) => e.id), startMin: 540, endMin: 720, courts: 2, gamesPerTeam: 3 });
   if (!r.ok) throw new Error(r.reason);
   const { matchMinutes, intervalMinutes, matches } = r.plan;
   return { startMin: 540, endMin: 720, matchMinutes, intervalMinutes, matches, keptMatchIds: [] as string[], keepBefore: null as number | null };

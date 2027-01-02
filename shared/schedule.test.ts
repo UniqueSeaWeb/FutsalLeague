@@ -46,13 +46,34 @@ describe('createPlan', () => {
         const games = countGames(p, o.entryIds);
         expect(Math.max(...games) - Math.min(...games)).toBeLessThanOrEqual(1);
         const pairs = p.matches.map((m) => [m.homeEntryId, m.awayEntryId].sort().join());
-        expect(new Set(pairs).size).toBe(pairs.length);
+        // 再戦は、総当たりを終えてから入れる
+        if (new Set(pairs).size < pairs.length) expect(new Set(pairs).size).toBe((n * (n - 1)) / 2);
       }
     }
   }, 30_000); // 約50通りを計算するので、混み合う環境でも時間切れにしない
 
+  it('自動では、終了時間の間際まで試合を入れ、同じ相手と続けて当てない', () => {
+    for (let n = 3; n <= 14; n++) {
+      for (const [courts, endMin, matchMinutes] of [[3, 690], [3, 690, 10], [2, 780], [1, 660], [3, 690, 15]] as const) {
+        const p = plan({ entryIds: teams(n), startMin: 540, endMin, courts, matchMinutes });
+        expect(endMin - p.endMin).toBeLessThanOrEqual(8);
+        const slots = [...Map.groupBy(p.matches, (m) => m.startMin).values()].map((slot) => slot.map((m) => [m.homeEntryId, m.awayEntryId].sort().join()));
+        expect(slots.filter((slot, i) => slot.some((pair) => slots[i + 1]?.includes(pair)))).toEqual([]);
+      }
+    }
+  }, 30_000);
+
+  it('試合時間を決めていて総当たりで時間が余れば、対戦の少ない相手から再戦を入れる', () => {
+    const o = { entryIds: teams(6), startMin: 1155, endMin: 1305, courts: 3, matchMinutes: 10, intervalMinutes: 5 };
+    const p = plan(o);
+    assertValid(p, o);
+    expect(p.endMin).toBe(1300);
+    const times = [...Map.groupBy(p.matches, (m) => [m.homeEntryId, m.awayEntryId].sort().join()).values()].map((m) => m.length);
+    expect([times.length, Math.min(...times), Math.max(...times)]).toEqual([15, 1, 2]);
+  });
+
   it('時間が十分なら総当たりになる', () => {
-    const p = plan({ entryIds: teams(6), startMin: 540, endMin: 780, courts: 2 });
+    const p = plan({ entryIds: teams(6), startMin: 540, endMin: 690, courts: 3 });
     expect([p.minGames, p.maxGames]).toEqual([5, 5]);
     expect(p.matches).toHaveLength(15);
   });

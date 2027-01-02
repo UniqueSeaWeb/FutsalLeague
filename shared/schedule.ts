@@ -1,8 +1,9 @@
 /**
  * 対戦表の自動作成。
  *
- * 1. 持ち時間から、試合を入れる枠の数を1分単位で決める
- * 2. 全コートが埋まるように試合の合計を決め、対戦の組み合わせを作る（チームの試合数の差は1まで）
+ * 1. 持ち時間から、終了時間いっぱいまで試合が入る枠の数を1分単位で決める
+ * 2. 全コートが埋まるように試合の合計を決め、対戦の組み合わせを作る（チームの試合数の差は1まで。
+ *    総当たりでも時間が余るときは、対戦の少ない相手から順に再戦を入れる）
  * 3. 試合を入れ替えて、続けて出る試合を2つまでに抑え、連戦を減らす
  */
 import type { MatchInput } from './types';
@@ -188,6 +189,10 @@ function longestRun(slots: Pair[][], resting: Set<number>): number {
   return longest;
 }
 
+/** となり合う2つの枠で、同じ対戦が続く数 */
+const countEchoes = (slot: Pair[] = [], next: Pair[] = []) =>
+  slot.filter(([a, b]) => next.some((pair) => pair.includes(a) && pair.includes(b))).length;
+
 /** 小さいほどよい値を、前から順に比べる */
 const compare = (a: number[], b: number[]) => {
   const at = a.findIndex((v, i) => v !== b[i]);
@@ -219,7 +224,7 @@ function draw(needOf: (rng: Rng) => number[], met: number[][], courts: number, s
 }
 
 /**
- * size 個の枠の中で試合の移動と入れ替えをくり返し、連戦を減らす（焼きなまし法）。
+ * size 個の枠の中で試合の移動と入れ替えをくり返し、連戦と、同じ相手と続けて当たる試合を減らす（焼きなまし法）。
  * 同じチームが同時刻に重なったまま直せなければ null
  */
 function rearrange(from: Pair[][], n: number, courts: number, size: number, resting: Set<number>, rng: Rng): Pair[][] | null {
@@ -245,10 +250,12 @@ function rearrange(from: Pair[][], n: number, courts: number, size: number, rest
   };
   // 誰も試合をしない枠は作らない
   const empty = (t: number) => (slots[t]!.length === 0 ? 60 : 0);
+  // 再戦は、続けて当たらないように離す
+  const echo = (...at: number[]) => [...new Set(at.flatMap((t) => [t - 1, t]))].reduce((sum, t) => sum + countEchoes(slots[t], slots[t + 1]) * 24, 0);
   const pick = (max: number) => Math.floor(rng() * max);
   const shift = ([a, b]: Pair, t: number, by: 1 | -1) => { plays[a]![t]! += by; plays[b]![t]! += by; };
 
-  let cost = slots.reduce((sum, _, t) => sum + empty(t), 0);
+  let cost = slots.reduce((sum, _, t) => sum + empty(t), 0) + echo(...slots.keys());
   for (let team = 0; team < n; team++) cost += strain(team);
   let best = slots.map((slot) => [...slot]);
   let bestCost = cost;
@@ -277,7 +284,7 @@ function rearrange(from: Pair[][], n: number, courts: number, size: number, rest
         slots[t]!.push(moved);
       }
     };
-    const total = () => teams.reduce((sum, team) => sum + strain(team), empty(s) + empty(t));
+    const total = () => teams.reduce((sum, team) => sum + strain(team), empty(s) + empty(t) + echo(s, t));
     const before = total();
     swap(false);
     const change = total() - before;
@@ -290,7 +297,7 @@ function rearrange(from: Pair[][], n: number, courts: number, size: number, rest
   return clash ? null : best.filter((slot) => slot.length > 0);
 }
 
-interface Layout { slots: Pair[][]; backToBack: number; longestRun: number }
+interface Layout { slots: Pair[][]; backToBack: number; longestRun: number; echoes: number }
 
 /** 枠数と持ち時間から、試合時間とインターバルを1分単位で決める */
 export function fitTiming(
@@ -354,8 +361,8 @@ export function createPlan(options: PlanOptions): PlanResult {
         if (from.flat().length > size * perSlot) return;
         const slots = rearrange(from, n, perSlot, size, resting, createRng(seed * 1000 + size * 10 + i));
         if (!slots) return;
-        const layout = { slots, backToBack: countBackToBack(slots, resting), longestRun: longestRun(slots, resting) };
-        const rank = ({ slots: { length }, backToBack, longestRun: run }: Layout) => [Math.max(run, RUN_MAX), length, backToBack];
+        const layout = { slots, backToBack: countBackToBack(slots, resting), longestRun: longestRun(slots, resting), echoes: slots.reduce((sum, slot, t) => sum + countEchoes(slot, slots[t + 1]), 0) };
+        const rank = ({ slots: { length }, backToBack, longestRun: run, echoes }: Layout) => [Math.max(run, RUN_MAX), length, echoes, backToBack];
         if (!best || compare(rank(layout), rank(best)) < 0) best = layout;
       });
       if (best && (best as Layout).longestRun <= RUN_MAX) break;
@@ -415,9 +422,14 @@ export function createPlan(options: PlanOptions): PlanResult {
     return tooShort;
   }
 
-  // 自動: 全コートを使い切る試合数にする。再戦と3連戦になる分は減らす
+  // 自動: 終了時間まで全コートを使い切る試合数にする。3連戦になる分は減らす
+  /** slots 個の枠に、全コートを使い、3連戦なしで入れられる試合の数 */
+  const capacity = (slots: number) => Math.min(slots * perSlot, Math.floor((n * (slots - Math.floor(slots / (RUN_MAX + 1)))) / 2));
   const unmet = met.reduce((sum, row, i) => sum + row.filter((v, k) => k > i && v === 0).length, 0);
-  const matchesLeft = Math.max(unmet, Math.ceil(n / 2)); // 全チームと対戦済みなら、もう1回ずつ
+  const roundRobin = Math.max(unmet, Math.ceil(n / 2)); // 全チームと対戦済みなら、もう1回ずつ
+  /** 試合時間とインターバルを最も長くしたとき、終了時間まで埋めるのに要る枠の数。2チームだけなら休めないので埋めない */
+  const longest = AUTO_MATCH_MAX + (intervalMinutes ?? AUTO_INTERVAL_MAX);
+  const toFill = n === 2 ? 1 : matchMinutes === undefined ? Math.ceil((totalMin + longest - AUTO_MATCH_MAX) / longest) : Infinity;
   const playedTotal = played.reduce((sum, p) => sum + p, 0);
   /** 試合の少ないチームから順に1試合ずつ足して、合計を total 試合にする */
   const share = (total: number) => (rng: Rng) => {
@@ -429,20 +441,28 @@ export function createPlan(options: PlanOptions): PlanResult {
     }
     return need;
   };
-  const choices = matchMinutes === undefined ? PREFERRED_MATCH.map((m) => slotsFor(m)) : [slotsFor(matchMinutes), slotsFor(matchMinutes, intervalMinutes ?? 0)];
+  const spare = (slots: number) => {
+    const timing = fitTiming(slots, totalMin, matchMinutes, intervalMinutes);
+    return timing ? totalMin - slots * timing.match - (slots - 1) * timing.interval : Infinity;
+  };
+  // 枠を1つ減らして試合を長くした方が終了時間に近づくなら、そうする
+  const fullest = (slots: number) => (slots > 1 && spare(slots - 1) < spare(slots) ? slots - 1 : slots);
+  const choices = matchMinutes === undefined ? PREFERRED_MATCH.map((m) => fullest(slotsFor(m))) : [slotsFor(matchMinutes), slotsFor(matchMinutes, intervalMinutes ?? 0)];
   for (const [i, most] of choices.entries()) {
     if (most < 1) continue;
-    const restful = Math.floor((n * (most - Math.floor(most / (RUN_MAX + 1)))) / 2); // 3連戦なしで組める上限
-    const total = Math.min(most * perSlot, matchesLeft, restful);
+    const filled = Math.min(most, toFill);
+    const total = Math.min(capacity(most), Math.max(capacity(filled), roundRobin));
+    const least = Math.max(filled, Math.ceil(total / perSlot));
     // 短い試合で本数を増やすのは、1チーム3試合を確保するため
     const enough = i < choices.length - 1 ? Math.min(3, n - 1) : 1;
     if (Math.floor((playedTotal + total * 2) / n) < enough) continue;
     let best: Layout | null = null;
     for (let cut = 0; cut <= perSlot * 2 && total > cut; cut++) {
       if (Math.floor((playedTotal + (total - cut) * 2) / n) < enough) break;
-      const layout = arrange(share(total - cut), cut ? most : Math.ceil(total / perSlot), most);
-      if (layout && (!best || layout.longestRun < best.longestRun)) best = layout;
-      if (best && best.longestRun <= RUN_MAX) break;
+      const layout = arrange(share(total - cut), cut ? most : least, most);
+      if (layout && (!best || compare([layout.longestRun, layout.echoes], [best.longestRun, best.echoes]) < 0)) best = layout;
+      // 同じ相手と続けて当たるときは、1試合だけ減らして避けられるかも試す
+      if (best && best.longestRun <= RUN_MAX && (best.echoes === 0 || cut > 0)) break;
     }
     if (best) return finish(best);
   }
